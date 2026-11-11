@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>学习助手</title>
+  <link rel="stylesheet" href="../../node_modules/katex/dist/katex.min.css">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="usage.css">
+  <link rel="stylesheet" href="features.css">
+  <link rel="stylesheet" href="window-chrome.css">
+  <link rel="stylesheet" href="user-guide.css">
+  <link rel="stylesheet" href="solution-layout.css">
+  <link rel="stylesheet" href="assistant.css">
+  <link rel="stylesheet" href="interaction.css">
+  <script src="vendor/gsap-3.15.0.min.js" defer></script>
+  <script src="navigation-motion.js" defer></script>
+  <script src="interaction.js" defer></script>
+  <script src="../../node_modules/katex/dist/katex.min.js" defer></script>
+  <script src="math-text.js" defer></script>
+  <script src="study-format.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="reader.js" defer></script>
+  <script src="features.js" defer></script>
+  <script src="manage.js" defer></script>
+  <script src="window-chrome.js" defer></script>
+  <script src="user-guide.js" defer></script>
+  <script src="../planner/catalog.js" defer></script>
+  <script src="../planner/core.js" defer></script>
+  <script src="assistant.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到学习内容</a>
+  <header class="window-titlebar" id="window-titlebar" aria-label="拾题窗口标题栏">
+    <div class="titlebar-inner">
+      <div class="titlebar-brand"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3zM12 6v15"/></svg><strong>学习助手</strong><span>需要时，随手有帮助</span></div>
+      <nav class="window-menus" aria-label="应用菜单">
+        <div class="window-menu">
+          <button class="window-menu-trigger" data-window-menu="edit" aria-haspopup="menu" aria-expanded="false" aria-controls="window-edit-menu">编辑</button>
+          <div class="window-menu-panel" id="window-edit-menu" role="menu" aria-label="编辑" hidden>
+            <button role="menuitem" tabindex="-1" data-window-command="undo"><span>撤销</span><kbd>Ctrl+Z</kbd></button>
+            <button role="menuitem" tabindex="-1" data-window-command="redo"><span>重做</span><kbd>Ctrl+Y</kbd></button>
+            <hr role="separator">
+            <button role="menuitem" tabindex="-1" data-window-command="cut"><span>剪切</span><kbd>Ctrl+X</kbd></button>
+            <button role="menuitem" tabindex="-1" data-window-command="copy"><span>复制</span><kbd>Ctrl+C</kbd></button>
+            <button role="menuitem" tabindex="-1" data-window-command="paste"><span>粘贴</span><kbd>Ctrl+V</kbd></button>
+            <button role="menuitem" tabindex="-1" data-window-command="select-all"><span>全选</span><kbd>Ctrl+A</kbd></button>
+          </div>
+        </div>
+        <div class="window-menu">
+          <button class="window-menu-trigger" data-window-menu="view" aria-haspopup="menu" aria-expanded="false" aria-controls="window-view-menu">视图</button>
+          <div class="window-menu-panel" id="window-view-menu" role="menu" aria-label="视图" hidden>
+            <button role="menuitem" tabindex="-1" data-window-command="zoom-reset"><span>实际大小</span><kbd>Ctrl+0</kbd></button>
+            <button role="menuitem" tabindex="-1" data-window-command="zoom-in"><span>放大</span><kbd>Ctrl++</kbd></button>
+            <button role="menuitem" tabindex="-1" data-window-command="zoom-out"><span>缩小</span><kbd>Ctrl+-</kbd></button>
+            <hr role="separator">
+            <button role="menuitem" tabindex="-1" data-window-command="fullscreen"><span>全屏</span><kbd>F11</kbd></button>
+            <div class="window-menu-status"><span>当前缩放</span><output id="window-zoom" aria-live="polite">100%</output></div>
+          </div>
+        </div>
+      </nav>
+      <span class="titlebar-hint">本机资料 · 按需使用</span>
+    </div>
+  </header>
+  <button class="button small fullscreen-exit" data-window-command="fullscreen" aria-label="退出全屏">退出全屏 · F11</button>
+  <div id="app"><div class="boot">正在打开你的学习笔记…</div></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <dialog id="guide-dialog" aria-labelledby="guide-title" aria-describedby="guide-intro">
+    <header class="guide-heading"><div><div class="eyebrow">YOUR LEARNING SPACE</div><h2 id="guide-title">欢迎使用学习助手</h2><p id="guide-intro">整理资料、理解问题，或在迷茫时理清方向。选择现在需要的帮助。</p></div><button class="button small" data-action="guide-close" aria-label="关闭使用指南">关闭</button></header>
+    <div id="guide-copy" class="guide-copy" tabindex="0" aria-label="使用指南正文"></div>
+    <footer class="guide-footer"><small>以后可从左下角“使用指南”重新查看。</small><div class="guide-footer-actions"><button class="button" data-action="guide-settings">去配置 AI</button><button class="button primary" data-action="guide-start">开始使用</button></div></footer>
+  </dialog>
+  <dialog id="source-dialog" aria-labelledby="dialog-title"><div id="source-dialog-content"></div><button id="close-source" class="button">关闭原课件</button></dialog>
+  <dialog id="feature-dialog" aria-labelledby="feature-title"><div id="feature-dialog-body"></div></dialog>
+  <dialog id="manage-dialog" aria-labelledby="manage-title"><div class="manage-body"></div><div class="manage-actions"><button class="button" data-action="manage-cancel">取消</button><button class="button primary" data-action="manage-apply">确认</button></div></dialog>
+</body>
+</html>

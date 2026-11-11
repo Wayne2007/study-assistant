@@ -1,0 +1,49 @@
+{
+  "manifest_version": 3,
+  "name": "学习助手 · 视频浮窗",
+  "version": "0.2.1",
+  "description": "在B站视频旁按需提问，将选中的解释保存到本机学习助手。",
+  "minimum_chrome_version": "116",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArIJW5iilSV0uz8g1UyvXePMULcYouoGVSlxoXtv02FKaPtnN63w8UF/84ywUKM43vPBCuGK+QMdJc9SBEyfXPTXltpZh415GvK+0E+S9P8gEOXkpy/JVuTPxbOxmooAC5txW2gDaJVsa3e2w1A/n4uE3VqMwAKtxClgrOGDhG/VmtYS21GhgwgqmtFD/1ztF0d6qX5FAHeSMQ6ws5Zz7TDaxGrLsU2QglDfT9KuzM0qvlZc+hWwhpnz1cfWcIeqDYiYTv09dp9vIGHof3ZVGvilx2j8jU6ZiD/kTgnfVQtQZcMMgFncfbCC+pqiHJaA+HAp2gZ/SZG/VksQDbk0PUQIDAQAB",
+  "permissions": [
+    "activeTab",
+    "tabCapture",
+    "offscreen",
+    "nativeMessaging"
+  ],
+  "host_permissions": [
+    "https://www.bilibili.com/*"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "action": {
+    "default_title": "开启当前视频的学习助手与声音采集"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.bilibili.com/video/*"
+      ],
+      "js": [
+        "vendor/katex.min.js",
+        "vendor/gsap-3.15.0.min.js",
+        "motion.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "floating.css",
+        "vendor/katex.min.css",
+        "vendor/fonts/*"
+      ],
+      "matches": [
+        "https://www.bilibili.com/*"
+      ]
+    }
+  ]
+}

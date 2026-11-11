@@ -1,0 +1,72 @@
+/* A single derivation column, with independent marginal notes. Note height must
+   never become the spacing between two lines of mathematical working. */
+.study-paper{container-type:inline-size}
+.study-paper .paper-header{padding:14px 22px 10px 38px}
+.study-paper .paper-meta{margin-bottom:4px;gap:7px}
+.study-paper .paper-title{font-size:20px;line-height:1.4}
+.study-paper .paper-source{margin-top:5px}
+.study-paper .paper-body{padding:16px 22px 20px 38px;line-height:1.65;min-height:0;font-size:15px}
+.study-paper:before{left:24px}
+.study-paper .paper-toolbar{padding:7px 22px 7px 38px;gap:5px}
+.study-paper .difficulty-feedback{padding-top:6px;padding-bottom:6px;gap:6px}
+.study-paper .tabs{padding-left:38px;gap:14px}
+.study-paper .tab{padding-top:8px;padding-bottom:7px}
+.study-paper .section-label{margin-bottom:6px;letter-spacing:1px}
+.study-paper .rich p{margin-bottom:6px}
+.study-paper .rich h3{margin:10px 0 6px}
+.study-paper .rich .katex-display{margin:6px 0;padding:2px 0}
+.study-paper .reader-actions{gap:6px;margin:8px 0 10px}
+.study-paper .reader-approach{padding:8px 0 10px;border-top:0}
+.study-paper .selection-ask{margin:6px 0 10px}
+.study-paper .callout{padding:8px 12px;margin:10px 0;font-size:13px;line-height:1.6}
+.study-paper .callout strong{font-size:12px}
+.study-paper .feature-actions{margin-top:6px;margin-bottom:8px}
+.reading-paper{margin-bottom:20px;contain-intrinsic-size:auto 850px}
+.solution-manuscript{display:grid;grid-template-columns:minmax(0,1fr) minmax(165px,25%);gap:18px;align-items:start;margin:8px 0 12px}
+.derivation-flow{min-width:0}
+.derivation-line{display:grid;grid-template-columns:18px minmax(0,1fr);gap:5px;align-items:start;margin:0;padding:0;background:none;border:0}
+.derivation-line .step-equations{min-width:0;margin:0;padding:0;border:0;background:none}
+.derivation-line .rich p{margin:0 0 5px}
+.derivation-line .rich .katex-display{margin:4px 0;padding:3px 0;text-align:left;overflow-x:auto;overflow-y:hidden}
+.derivation-line .katex-display>.katex{text-align:left}
+.derivation-flow{font-size:16px;line-height:1.7}
+.derivation-flow .katex{font-size:1.12em}
+.derivation-flow .katex .katex{font-size:1em}
+.derivation-flow .katex .cjk_fallback{font-family:var(--serif);font-size:.94em}
+.margin-ref{align-self:start;min-width:18px;padding:1px 2px;margin-top:5px;color:var(--amber);font-size:11px;line-height:20px;border-radius:3px}
+.margin-ref:hover,.margin-ref:focus-visible{background:var(--amber-soft)}
+.solution-margin{min-width:0;border-left:1px solid var(--line);padding-left:12px;color:var(--muted);font-size:12px;line-height:1.55}
+.margin-label{font-size:11px;letter-spacing:1px;margin:0 0 7px;color:var(--amber)}
+.solution-margin .step-comment{background:none;border:0;padding:0;margin:0 0 12px;min-width:0;color:#65512e;font-size:12px;line-height:1.55}
+.solution-margin .step-title{font-size:12px;line-height:1.55;margin:0 0 3px;gap:6px;font-weight:600;align-items:baseline}
+.margin-number{font-size:11px;color:var(--amber);flex-shrink:0}
+.solution-margin .rich p{margin:0 0 4px}
+.solution-margin .rich .katex-display{margin:3px 0}
+.solution-margin .step-comment:focus{outline:1px solid var(--amber);outline-offset:4px}
+.margin-actions{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}
+.margin-actions .button{font-size:11px;padding:2px 4px;min-height:26px}
+.solution-result{display:flex;gap:9px;align-items:baseline;border-top:1px solid var(--line);padding:8px 0 0 23px;margin-top:8px;min-width:0}
+.solution-result>.rich{min-width:0;flex:1}.result-label{font-size:12px;color:var(--green);flex-shrink:0}
+@container (max-width:540px){
+ .solution-manuscript{grid-template-columns:minmax(0,1fr) 145px;gap:10px}
+ .solution-margin{padding-left:9px}
+ .study-paper .paper-body{padding-left:30px;padding-right:16px}
+}
+@media(max-width:1200px){.exercise-workspace{grid-template-columns:190px minmax(0,1fr);gap:16px}}
+.content-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.study-paper .paper-toolbar{flex-wrap:wrap}
+.knowledge-item-title .button{margin-left:0}
+.knowledge-item-title h3{margin-right:auto}
+.chapter-manager-row{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto auto}
+@media(max-width:1200px){.chapter-manager-row{grid-template-columns:minmax(0,1fr) auto}}
+.button.danger{color:var(--red)}
+#manage-dialog{width:560px;padding:24px;max-height:80vh}
+#manage-dialog h2{font:600 21px var(--serif);margin:0 0 16px}
+.manage-body{font-size:14px;line-height:1.75;overflow-wrap:anywhere}
+.manage-body p{margin:8px 0}
+.manage-target{font-weight:600;color:var(--green)}
+.manage-cost{color:var(--amber)}
+.manage-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:22px}
+.trash-item{display:flex;align-items:center;justify-content:space-between;gap:15px;border-top:1px solid var(--line);padding:12px 0}
+.trash-item>div{min-width:0}.trash-item p{font-size:12px;color:var(--muted)}
+.knowledge-item-title{flex-wrap:wrap}

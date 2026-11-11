@@ -1,0 +1,27 @@
+{
+  "name": "study-assistant",
+  "productName": "学习助手",
+  "version": "0.2.1",
+  "private": true,
+  "description": "按需整理课件、笔记和例题，提供规划与浏览器视频答疑的本地学习助手",
+  "main": "src/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test --test-isolation=none tests/*.test.cjs",
+    "test:assistant-ui": "node scripts/assistant-smoke.cjs",
+    "test:navigation": "node scripts/navigation-smoke.cjs",
+    "test:interaction": "node scripts/interaction-smoke.cjs",
+    "test:speech": "node scripts/speech-smoke.cjs",
+    "test:extension": "node scripts/extension-smoke.cjs",
+    "package": "node scripts/package-assistant.cjs"
+  },
+  "dependencies": {
+    "@xmldom/xmldom": "^0.9.10",
+    "adm-zip": "0.6.1",
+    "katex": "0.19.0",
+    "nerdamer": "2.0.0",
+    "pdfjs-dist": "6.4.299"
+  },
+  "devDependencies": {"@electron/asar":"4.3.1","electron":"44.9.1","playwright":"1.64.1"},
+  "engines": {"node": ">=22"}
+}

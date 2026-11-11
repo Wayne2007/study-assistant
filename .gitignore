@@ -1,0 +1,17 @@
+node_modules/
+release/
+.build/
+.test-artifacts/
+.local-backups/
+.npm-cache/
+.env*
+*.pem
+*.key
+key.dpapi
+settings.json
+video-settings.json
+bridge.json
+library.json*
+user-data/
+*.studyzip
+*.dpapi

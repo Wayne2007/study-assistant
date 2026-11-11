@@ -1,0 +1,31 @@
+{
+  "version": "0.1",
+  "passed": 23,
+  "checks": [
+    "clear 主题切换与选择状态",
+    "clear 四组正文颜色对比度 ≥4.5:1",
+    "clear/home 场景与桌面布局",
+    "clear/reader 场景与桌面布局",
+    "clear/video 场景与桌面布局",
+    "editorial 主题切换与选择状态",
+    "editorial 四组正文颜色对比度 ≥4.5:1",
+    "editorial/home 场景与桌面布局",
+    "editorial/reader 场景与桌面布局",
+    "editorial/video 场景与桌面布局",
+    "studio 主题切换与选择状态",
+    "studio 四组正文颜色对比度 ≥4.5:1",
+    "studio/home 场景与桌面布局",
+    "studio/reader 场景与桌面布局",
+    "studio/video 场景与桌面布局",
+    "阅读页示例解释展开与收起",
+    "视频示例保存标记与撤销",
+    "发送操作明确显示离线样稿状态",
+    "键盘搜索入口与示例资料筛选",
+    "1000px 下三主题×三场景无页面横向溢出",
+    "375px 下三主题×三场景无页面横向溢出",
+    "三套实际渲染截图的并排对比页",
+    "全部检查无页面脚本错误、无 HTTP/HTTPS 请求"
+  ],
+  "realAiRequests": 0,
+  "realVideoCapture": false
+}
