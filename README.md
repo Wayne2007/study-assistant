@@ -71,3 +71,10 @@ UI 检查使用隔离隐藏 Electron、无界面 Edge、合成资料与本机模
 协议、界面与本机连接用模拟服务验证；真实 B 站采集、浏览器账号兼容、收费模型质量和延迟尚需手动实测。没有云同步、手机端、整集自动抓取；软件未签名。
 
 源码与文档使用 UTF-8。个人数据、密钥、临时测试配置和私人备份不进入发布目录。
+
+## 许可证
+
+项目原创代码按 [MIT 许可证](LICENSE) 发布。随仓库提供的第三方组件不由项目的 MIT 许可证重新授权，适用各自原有的许可证和版权声明：
+
+- GSAP：见 [桌面端声明](src/ui/vendor/NOTICE.md)和[扩展声明](extension/vendor/GSAP-NOTICE.md)。
+- KaTeX（含字体）：见 [KaTeX 许可证](extension/vendor/KATEX-LICENSE.txt)。
