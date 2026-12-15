@@ -1,0 +1,239 @@
+/* Terminal file library: one compact, consistent list for courseware and documents */
+.terminal .material-list {
+  border-top: 1px solid var(--line);
+  margin-top: 4px;
+  min-width: 0;
+}
+
+.terminal .material-list .material.material-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 11px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.terminal .material-list .material.material-row.material-row-doc {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.terminal .material-list .material-open {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+  padding: 3px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.terminal .material-list .material-open:hover {
+  background: transparent;
+  color: var(--ink);
+}
+
+.terminal .material-list .material-open .icon {
+  width: 18px;
+  height: 18px;
+  color: var(--green);
+}
+
+.terminal .material-list .material-open span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.terminal .material-list .material-open:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.terminal .material-list .material-summarize {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  min-height: 28px;
+  padding: 3px 9px;
+  border: 1px solid #c8c8ba;
+  background: transparent;
+  color: var(--ink);
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.terminal .material-list .material-more {
+  margin:0;
+  padding:0;
+  grid-column: 3;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.terminal .material-list .material-more > summary {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 3px 9px;
+  border: 1px solid #c8c8ba;
+  background: transparent;
+  color: var(--ink);
+  font-size: 11px;
+  line-height: 1.4;
+  list-style: none;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  pointer-events: auto;
+}
+
+.terminal .material-list .material-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.terminal .material-list .material-more > summary::marker {
+  content: "";
+}
+
+.terminal .material-list .material-more > summary::after {
+  content: "";
+  width: 0;
+  height: 0;
+  border-left: 3.5px solid transparent;
+  border-right: 3.5px solid transparent;
+  border-top: 4.5px solid currentColor;
+  opacity: .65;
+  transition: transform .15s;
+}
+
+.terminal .material-list .material-more[open] > summary::after {
+  transform: rotate(180deg);
+}
+
+.terminal .material-list .material-more > summary:hover {
+  background: #eae8d9;
+}
+
+.terminal .material-list .material-more[open] > summary {
+  background: #e9e5d6;
+  border-color: #b9b4a3;
+}
+
+.terminal .material-list .material-more-panel {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 9px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  background: #f1eee2;
+  pointer-events: auto;
+}
+
+.terminal .material-list .material-more:not([open]) + .material-more-panel {
+  display: none;
+}
+
+.terminal .material-list .material-more-panel .button {
+  min-height: 28px;
+  padding: 4px 9px;
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.terminal .material-list .material-info-block {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  min-width: 0;
+  padding-left: 26px;
+}
+
+.terminal .material-list .material-row-doc .material-info-block {
+  grid-row: 2;
+}
+
+.terminal .material-list .material-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 10px;
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.terminal .material-list .material-meta .badge {
+  font-size: 10px;
+}
+
+.terminal .material-list .material-warning {
+  margin: 4px 0 0;
+  color: var(--amber);
+  font-size: 11px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.terminal .material-empty-note {
+  margin: 0;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+@media (max-width: 699px) {
+  .terminal .material-list .material-info-block {
+    padding-left: 0;
+  }
+
+  .terminal .material-list .material-more-panel {
+    padding: 7px;
+  }
+}
+
+@container workspace (max-width: 420px) {
+  .terminal .material-list .material-info-block {
+    padding-left: 0;
+  }
+
+  .terminal .material-list .material-open {
+    font-size: 13px;
+  }
+
+  .terminal .material-list .material-summarize,
+  .terminal .material-list .material-more > summary {
+    padding: 3px 7px;
+  }
+}

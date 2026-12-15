@@ -1,21 +1,478 @@
-(()=>{'use strict';const E=escapeHtml,C=PlannerCore,D=C.D;let extra={},noteId=null,noteDraft=null,noteDirty=false,noteSaveChain=Promise.resolve(),plannerTab='profile',resourceQuery='';
-const data=()=>state.library.assistant;const btn=(text,action,attrs='',primary=false)=>`<button type="button" class="button ${primary?'primary':''}" data-assistant="${action}" ${attrs}>${text}</button>`;const field=(label,name,value='',type='text')=>`<label class="assistant-field"><span>${E(label)}</span><input name="${E(name)}" type="${type}" value="${E(value)}"></label>`;
-const help=(text,label)=>`<button type="button" class="assistant-tip" aria-label="${E(label)}" data-tip="${E(text)}">?</button>`;
-async function reload(){state.library=await api.library();extra=await api['assistant-state']()}
-function sidebar(){const nav=[['home','layers','工具首页'],['planner','leaf','规划顾问'],['notes','pen','笔记整理'],['library','book','例题整理'],['materials','folder','课件资料'],['extension','eye','浏览器扩展']];return `<aside class="sidebar"><div class="brand"><div class="brand-symbol">${icon('book')}</div><div><span class="brand-name">学习助手</span><span class="brand-sub">需要时，随手有帮助</span></div></div><nav class="nav" aria-label="主要导航">${nav.map(([key,ico,label])=>`<button data-action="nav" data-page="${key}" class="${state.page===key?'active':''}" ${state.page===key?'aria-current="page"':''}>${icon(ico)}${label}</button>`).join('')}</nav><div class="side-label">我的课程</div><nav class="chapter-nav" aria-label="课程">${state.library.courses.map(c=>`<button class="side-course" data-assistant="course-select" data-id="${E(c.id)}" aria-current="${state.course===c.id}"><span class="course-dot"></span>${E(c.name)}</button>`).join('')}<button class="side-course" data-assistant="course-add">＋ 添加课程</button>${['library','knowledge','methods','groups','review'].includes(state.page)?`<div class="side-label">本课工具</div>${[['knowledge','课件知识点'],['methods','章节方法'],['groups','相似与变式'],['review','自主复习']].map(([k,l])=>`<button class="side-course" data-action="nav" data-page="${k}">${l}</button>`).join('')}<button class="side-course" data-action="chapter-manager">管理章节</button><button class="chapter-link" data-action="chapter" data-id="all">全部章节</button>${sidebarChapters().map(c=>`<button class="chapter-link" data-action="chapter" data-id="${E(c.id)}">${inlineMath(c.name)}</button>`).join('')}`:''}</nav><div class="side-footer"><button data-action="nav" data-page="settings">${icon('settings')}　设置与备份</button><button data-action="open-trash">${icon('folder')}　回收站</button><button data-action="open-guide">${icon('book')}　使用指南</button><small>本机保存 · v${E(state.version||'0.1.0')}</small></div></aside>`}
-function home(){const tools=[['leaf','理一理方向','迷茫的时候<br>一起把选择想清楚','nav-planner'],['pen','整理一份笔记','课件太多、来不及归纳<br>把重点理得更清楚','nav-notes'],['book','收好那些例题','题目、解法和易错点<br>放到顺手的位置','nav-library'],['eye','去浏览器边看边问','视频旁的悬浮助手<br>有用的解释存回这里','nav-extension']];const recent=data().notes.slice().reverse().slice(0,5);return `<div class="assistant-home-intro"><div class="eyebrow">你的学习，随手有帮助。</div><h1>从你现在需要的帮助开始</h1><p>整理手边的材料，理解眼前的问题，或理一理接下来的方向。</p></div><div class="assistant-tools">${tools.map(([ico,t,desc,act])=>`<button class="assistant-tool" data-assistant="${act}"><span class="tool-icon">${icon(ico)}</span><strong>${t}</strong><small>${desc}</small></button>`).join('')}</div><div class="assistant-section-head"><h2>接着上次的内容</h2>${btn('查看课程笔记','nav-notes')}</div>${recent.length?`<div class="assistant-list">${recent.map(n=>`<div class="assistant-row"><div><strong>${E(n.title)}</strong><small>${E(state.library.courses.find(c=>c.id===n.courseId)?.name)}${n.source?.kind==='video'?' / 来自浏览器的视频问答':''}</small></div><button data-assistant="note-open" data-id="${E(n.id)}">继续阅读 →</button></div>`).join('')}</div>`:`<div class="assistant-empty">从一份课件或一门课程开始。导入材料后，可以整理例题与知识点，也可以在“笔记整理”里选择速记或详细笔记。${btn('导入课件','import-material')}</div>`}`}
-function notes(){const a=data(),notes=a.notes.filter(n=>n.courseId===state.course),sources=[...state.library.materials.filter(m=>m.courseId===state.course).map(m=>({id:m.id,name:m.name})),...a.documents.filter(d=>d.courseId===state.course).map(d=>({id:d.id,name:d.name}))];const n=noteDraft||notes.find(x=>x.id===noteId);return heading('COURSE NOTES','把材料整理成顺手的笔记','原课件知识点、AI 整理和个人补充，都可以留在这门课程里。')+`<div class="assistant-actions-line">${btn('新建笔记','note-new','',true)}${btn('导入文字 / Word','document-import')}${btn('查看课件知识点','nav-knowledge')}</div><div class="assistant-layout"><section><div class="assistant-card"><h2>从课程资料整理</h2><label class="assistant-field"><span>选择资料</span><select id="note-source">${sources.map(s=>`<option value="${E(s.id)}">${E(s.name)}</option>`).join('')||'<option value="">先导入一份资料</option>'}</select></label><div class="actions">${btn('生成简明速记','note-generate','data-style="brief"')}${btn('生成详细笔记','note-generate','data-style="detailed"')}</div><p class="assistant-muted">这里按提取文字整理；需要原页公式与图形时，可在“课件资料”中使用原页识别与知识笔记。</p></div><div class="assistant-list">${notes.map(x=>`<div class="assistant-row"><div><strong>${E(x.title)}</strong><small>${x.source?'来自视频问答':'课程笔记'} · 版本 ${x.version}</small></div><button data-assistant="note-open" data-id="${E(x.id)}">打开 →</button></div>`).join('')||'<div class="assistant-empty">还没有课程笔记，可新建或从资料整理。</div>'}</div></section><section>${n?`<article class="assistant-card"><input class="assistant-note-title" id="note-title" aria-label="笔记标题" maxlength="200" value="${E(n.title)}"><textarea class="assistant-editor" id="note-content" aria-label="笔记正文">${E(n.content)}</textarea><div class="assistant-status" id="note-status">${noteDirty?'尚未保存':'已保存到本机'} · 支持 Markdown 与 LaTeX</div><div class="actions">${btn('保存','note-save','',true)}${n.id?btn('导出 Markdown','note-export'):''}${btn('预览排版','note-preview')}</div>${n.source?`<div class="assistant-source">来源：${E(n.source.title)}${n.source.inputMode==='transcript'?' · 依据语音识别文字':''} · ${Math.floor(n.source.position/60)}:${String(Math.floor(n.source.position%60)).padStart(2,'0')} ${btn('浏览器中回看 ↗','note-source')}</div>`:''}${n.revisions?.length?`<details><summary>历史版本（${n.revisions.length}）</summary>${n.revisions.map((r,i)=>`<p>版本 ${r.version} ${btn('恢复','note-restore',`data-index="${i}"`)}</p>`).join('')}</details>`:''}<div id="note-preview"></div></article>`:'<div class="assistant-empty">选择一份笔记继续阅读或编辑。</div>'}</section></div>`}
-function profileForm(){const p=data().planner.profile;return `<form id="planner-profile" class="assistant-card"><h2>把你的情况说清楚</h2><div class="assistant-form">${field('称呼（可选）','name',p.name)}${field('专业','major',p.major)}<label class="assistant-field"><span>当前阶段</span><select name="grade">${D.semesters.map(s=>`<option value="${s.key}" ${p.grade===s.key?'selected':''}>${E(s.label)}</option>`).join('')}</select></label>${field('每周可投入时间（小时）','hours',p.hours,'number')}${field('学校（可选）','schoolName',p.schoolName)}${field('GPA / 均分（可选）','gpa',p.gpa)}${field('排名（可选）','rank',p.rank)}<label class="assistant-field"><span>当前基础自评</span><select name="level">${D.levels.map(l=>`<option value="${l.key}" ${p.level===l.key?'selected':''}>${E(l.label)}</option>`).join('')}</select></label><fieldset class="assistant-field wide assistant-choice-field"><legend>想考虑的方向</legend><div class="assistant-checks assistant-route-options">${D.routes.map(r=>`<label class="assistant-choice"><input type="checkbox" name="route" value="${r.key}" ${p.routes.includes(r.key)?'checked':''}><span>${E(r.short||r.label)}</span></label>`).join('')}</div></fieldset><label class="assistant-field wide"><span>目标、疑惑与补充情况</span><textarea name="note">${E(p.note)}</textarea></label><div class="assistant-field wide"><span>本机文字资料（勾选后供规划参考）</span>${data().documents.map(d=>`<label class="assistant-choice"><input type="checkbox" name="document" value="${E(d.id)}" ${p.attachments.some(x=>x.id===d.id)?'checked':''}><span>${E(d.name)}</span></label>`).join('')||'<small>可先在笔记整理中导入学校或课程资料。旧规划备份中的附件会保留。</small>'}</div></div><div class="actions"><button class="button primary" type="submit">保存档案</button>${btn('采用当前课程清单','planner-courses')}${btn('导入旧规划 JSON','planner-import')}${btn('导出规划备份','planner-export')}</div></form>`}
-function plannerPage(){const p=data().planner,plan=p.plan;return heading('WHEN YOU NEED A DIRECTION','迷茫的时候，一起理一理','先说清情况，再按需咨询或生成阶段建议。是否执行、怎样安排，由你自己决定。')+`<div class="assistant-tabs">${[['profile','我的情况'],['chat','问问顾问'],['plan','阶段规划'],['resources','资源参考']].map(([key,label])=>btn(label,'planner-tab',`data-tab="${key}" aria-pressed="${plannerTab===key}"`)).join('')}</div><section id="planner-pane" class="assistant-planner-pane">`+(plannerTab==='profile'?profileForm():plannerTab==='chat'?`<div class="assistant-card"><div class="assistant-chat">${p.chat.map(m=>`<div class="assistant-message"><strong>${m.role==='user'?'你':'规划顾问'}</strong>${rich(m.content)}</div>`).join('')||'<p class="assistant-muted">可以问选课、发展方向、竞赛或阶段目标。先保存档案，有助于顾问结合你的情况回答。</p>'}</div><label class="assistant-field"><span>你现在想理清什么？</span><textarea id="planner-question" maxlength="6000"></textarea></label><div class="actions">${btn('发送问题','planner-chat','',true)}</div></div>`:plannerTab==='resources'?`<div class="assistant-card"><label class="assistant-field"><span>查找内置资源</span><input id="resource-search" value="${E(resourceQuery)}" placeholder="课程、英语、科研…"></label>${D.resources.filter(r=>(r.name+' '+r.path.join(' ')).includes(resourceQuery)).map(r=>`<div class="assistant-resource"><div>${E(r.name)}<small>${E(r.path.join(' / '))}</small></div>${btn('打开 ↗','open-resource',`data-id="${r.id}"`)}</div>`).join('')}</div>`:`<div class="assistant-actions-line">${btn('按档案生成阶段建议','planner-generate','',true)}${plan?btn('导出备份','planner-export'):''}<span class="assistant-muted">生成会调用已配置的 AI；旧方案保留在历史中。</span></div>${plan?plan.semesters.map(t=>`<details class="assistant-details"><summary>${E(t.label)} · ${E(t.theme||'等待整理')}${t.failed?'（生成失败，可重试）':''}</summary><div class="rich"><p>${t.goals.map(E).join('<br>')}</p><p>${t.milestones.map(E).join('<br>')}</p></div>${t.error||t.lastError?`<p class="assistant-muted">${E(t.error||t.lastError)}</p>`:''}${t.tasks.map(x=>`<div class="assistant-task"><label class="assistant-choice"><input type="checkbox" data-planner-done="${E(x.id)}" ${p.done[x.id]?'checked':''}><span>${E(x.name)}</span></label><p>${E(x.why)}</p>${(x.resources||[]).map(id=>btn(E(C.resourceMap.get(id)?.name||id),'open-resource',`data-id="${E(id)}"`)).join('')}</div>`).join('')}<p class="assistant-muted">${E(t.cut)}<br>${t.risk.map(E).join('<br>')}</p>${btn('重新生成本期','planner-retry',`data-stage="${t.key}"`)}</details>`).join(''):'<div class="assistant-empty">需要时再生成，也可以只使用顾问对话，不生成长期方案。</div>'}${p.history?.length?`<details class="assistant-details"><summary>规划历史（${p.history.length}）</summary>${p.history.map((h,i)=>h.plan?`<p class="assistant-muted">${E(h.at)} ${btn("恢复这份方案与勾选","planner-restore",`data-index="${i}"`)}</p>`:"").join("")}</details>`:''}`)+'</section>'}
-function extensionPage(){const asr=extra.videoSettings?.asr||{};return heading('IN YOUR BROWSER','视频照常看，问题在旁边问','浏览器扩展提供可移动浮窗，把听不懂的讲解问明白，有用的解释再存入课程笔记。')+`<div class="assistant-layout"><section><div class="assistant-card"><h2>连接 Chrome / Edge</h2><ol class="assistant-help-list"><li>点击下方“安装本机连接”，注册当前 Windows 用户的浏览器连接。</li><li>在浏览器扩展管理页开启开发者模式，加载已解压的扩展文件夹。</li><li>刷新 B 站视频页，点击工具栏的学习助手图标，主动开启当前标签页采集。</li><li>播放几秒后提问；关闭浮窗会停止采集。</li></ol><div class="actions">${btn('安装本机连接','bridge-install','',true)}${btn('打开扩展文件夹','extension-open')}${btn('打开 B 站 ↗','open-bilibili')}</div><p class="assistant-muted">扩展标识</p><div class="assistant-code-row"><div class="assistant-code">${E(extra.extensionId||'')}</div>${btn('复制','copy-extension-id','data-tip="复制扩展标识，方便核对浏览器中的扩展。"')}</div>${extra.bridgeError?`<p>${E(extra.bridgeError)}</p>`:''}</div><div class="assistant-card"><h2>声音怎样使用</h2><p>启用后在内存保留最近约 24 秒声音和播放时间点，提问或总结时才发送声音给识别服务。</p><p>识别文字交给统一回答模型。只保存完成的问答与来源，原始声音和转写稿不会存进资料库。</p><p class="assistant-muted">换集、跳转和关闭会清理声音缓存，点击收藏才生成课程笔记。</p></div></section><section><form id="video-settings-form" class="assistant-card"><h2>视频答疑 ${help('先识别视频讲解，再由统一文字模型回答。下方只需配置语音识别服务。','了解视频答疑')}</h2><div id="video-transcript-fields"><div class="assistant-mode-explanation"><strong>声音 → 识别文字 → 回答</strong><p>回答沿用“设置与备份”的统一模型，可使用普通文字模型。仅依据讲解文字，不读取板书或画面；公式识别不准时可在问题里补充。</p><span class="assistant-muted">当前回答模型：${E(state.settings.model||'尚未配置')}</span><div class="actions">${btn('设置回答模型','nav-settings')}</div></div><h3>语音识别服务（ASR）</h3><p class="assistant-muted">支持兼容转写接口的云服务或本机服务；填入实际可用的地址和模型。软件不会自动安装识别模型。</p><div class="assistant-form"><label class="assistant-field wide"><span>识别服务地址</span><input id="asr-base" value="${E(asr.baseUrl||'')}" placeholder="服务地址，支持本机 HTTP 或在线 HTTPS"></label><label class="assistant-field wide"><span>识别模型名称</span><input id="asr-model" value="${E(asr.model||'')}" placeholder="服务实际提供的语音识别模型"></label><label class="assistant-field wide"><span>识别语言</span><select id="asr-language"><option value="" ${!asr.language?'selected':''}>自动识别</option><option value="zh" ${asr.language==='zh'?'selected':''}>中文</option><option value="en" ${asr.language==='en'?'selected':''}>英语</option>${asr.language&&!['zh','en'].includes(asr.language)?`<option value="${E(asr.language)}" selected>${E(asr.language)}</option>`:''}</select></label><label class="assistant-field wide"><span>识别服务 API Key ${asr.hasKey?'（已加密保存）':''}</span><input id="asr-key" type="password" autocomplete="off" placeholder="留空保留原识别密钥；无鉴权本机服务可不填"></label><div class="assistant-field wide"><label class="assistant-choice"><input id="asr-clear-key" type="checkbox"><span>清除识别服务密钥</span></label></div></div><p class="assistant-muted">识别密钥独立保存，不会借用回答模型的密钥。更换服务来源后需重新填写；云识别和回答可能分别计费。</p></div><div class="actions"><button class="button primary" type="submit">保存视频配置</button></div></form></section></div>`}
-function backupHtml(){return `<section class="assistant-card"><h2>完整备份与迁移</h2><p>完整备份包含课件原件、题库、课程笔记、规划与视频问答；不包含模型密钥和本机连接令牌。备份可能包含私人学习资料，请自行保管。</p><div class="actions">${btn('导出完整备份','backup')}${btn('恢复完整备份','restore')}${btn('从旧拾题复制导入','legacy-import')}</div><p class="assistant-muted">旧题库仅在新资料库导入；旧规划请在规划顾问中导入 JSON。原项目和原数据保持原位。</p></section>`}
-function openDialog(html){let d=$('#assistant-dialog');if(!d){d=document.createElement('dialog');d.id='assistant-dialog';d.className='assistant-dialog';document.body.append(d)}d.innerHTML=html;d.showModal()}
-async function saveCurrentNote(){if(!noteDirty||!noteDraft)return;noteSaveChain=noteSaveChain.catch(()=>{}).then(async()=>{if(!noteDirty||!noteDraft)return;const draft={...noteDraft};const saved=await api['note-save'](draft);noteId=saved.id;if(noteDraft&&noteDraft.content===draft.content&&noteDraft.title===draft.title){noteDraft=saved;noteDirty=false}else if(noteDraft){noteDraft.id=saved.id;noteDraft.version=saved.version}await reload();const status=$('#note-status');if(status)status.textContent=noteDirty?'还有新修改尚未保存':'已保存到本机';return saved});return noteSaveChain}
-async function persistProfile(){const f=$('#planner-profile');if(!f)return;const p={...data().planner.profile},form=new FormData(f);for(const key of ['name','major','grade','schoolName','gpa','rank','level','note'])p[key]=form.get(key)||'';p.hours=Number(form.get('hours'));p.schoolMode=p.schoolName?'name':'none';p.routes=form.getAll('route');const ids=new Set(form.getAll('document'));p.attachments=p.attachments.filter(x=>!data().documents.some(d=>d.id===x.id));p.attachments.push(...data().documents.filter(d=>ids.has(d.id)).map(d=>({id:d.id,name:d.name,text:d.text,kind:'text',size:d.text.length})));await api['planner-save'](p);await reload()}
-document.addEventListener('click',async event=>{const b=event.target.closest('[data-assistant]');if(!b||b.disabled)return;const act=b.dataset.assistant;try{if(act.startsWith('nav-')){await saveCurrentNote();state.page=act.slice(4);render();return}if(act==='course-select'){await saveCurrentNote();state.course=b.dataset.id;state.chapter='all';state.exercise=null;noteDraft=null;noteId=null;state.query='';render()}if(act==='course-add')openDialog(`<h2>添加课程</h2><form id="course-add-form"><label class="assistant-field"><span>课程名称</span><input name="name" required maxlength="80" autofocus></label><label class="assistant-field" style="margin-top:15px"><span>整理方式 ${help("数学深度整理会保留推导、条件与易错点；其他学科使用通用 AI 整理。","了解课程整理方式")}</span><select name="mode"><option value="general">通用学科 AI 整理</option><option value="math">数学深度整理</option></select></label><div class="actions"><button class="button" type="button" data-assistant="dialog-close">取消</button><button class="button primary" type="submit">添加</button></div></form>`);if(act==='dialog-close')$('#assistant-dialog').close();if(act==='import-material')document.querySelector('[data-action="import"]').click();if(act==='note-new'){await saveCurrentNote();noteId=null;noteDraft={courseId:state.course,title:'未命名笔记',content:'',version:0};noteDirty=true;render()}if(act==='note-open'){await saveCurrentNote();const n=data().notes.find(x=>x.id===b.dataset.id);if(!n)throw Error('笔记不存在。');state.course=n.courseId;state.page='notes';noteId=n.id;noteDraft=structuredClone(n);noteDirty=false;render()}if(act==='note-save'){await saveCurrentNote();render();toast('笔记已保存。')}if(act==='note-export'){await saveCurrentNote();await api['note-export'](noteId)}if(act==='note-preview'){$('#note-preview').innerHTML=rich(noteDraft?.content||'');$('#note-preview').scrollIntoView({block:'nearest'})}if(act==='note-source')await api['open-video'](noteDraft.source);if(act==='note-restore'){if(!confirm('恢复此版本？当前内容会保留为历史版本。'))return;const n=await api['note-restore'](noteId,Number(b.dataset.index));await reload();noteDraft=n;render()}if(act==='document-import'){await api['document-import'](state.course);await reload();render()}if(act==='note-generate'&&ensureAI()){const sourceId=$('#note-source').value,courseId=state.course,style=b.dataset.style;await saveCurrentNote();await runTask(async()=>{const n=await api['note-generate']({courseId,sourceId,style});await reload();noteDraft=n;noteId=n.id;noteDirty=false;state.page='notes';toast('课程笔记已整理并保存。')})}if(act==='planner-tab'){if(plannerTab==='profile')await persistProfile();plannerTab=b.dataset.tab;render()}if(act==='planner-courses'){await persistProfile();const p={...data().planner.profile,subjects:state.library.courses.map(c=>({id:c.id,name:c.name,cat:'major',credit:3,difficulty:'mid',manual:true})),subjectsEdited:true};await api['planner-save'](p);await reload();render();toast('已采用课程清单，默认每门3学分，可继续在顾问中说明实际情况。')}if(act==='planner-import'){await api['planner-import']();await reload();render()}if(act==='planner-export')await api['planner-export']();if(act==='planner-restore'){if(!confirm('恢复这份方案和勾选？当前方案也会保留为历史。'))return;await api['planner-restore'](Number(b.dataset.index));await reload();render()}if(['planner-generate','planner-retry'].includes(act)&&ensureAI()){if(!confirm('将使用当前模型生成规划建议，按实际用量收费。旧方案会保留。是否继续？'))return;await runTask(async()=>{await api['planner-generate'](act==='planner-retry'?b.dataset.stage:undefined);await reload();toast('阶段建议已保存。')})}if(act==='planner-chat'&&ensureAI()){const question=$('#planner-question').value.trim();if(!question)throw Error('先写下你的问题。');await runTask(async()=>{await api['planner-chat'](question);await reload()})}if(act==='open-resource')await api['open-resource'](b.dataset.id);if(act==='bridge-install'){await api['bridge-install']();toast('本机连接已安装。接着在浏览器加载扩展文件夹。')}if(act==='copy-extension-id'){await navigator.clipboard.writeText(extra.extensionId||'');toast('扩展标识已复制。')}if(act==='extension-open')await api['extension-open']();if(act==='open-bilibili')await api['open-bilibili']();if(act==='backup'){const result=await api['assistant-backup']();if(!result.canceled)toast('完整备份已导出。')}if(act==='restore')await api['assistant-restore']();if(act==='legacy-import')await api['legacy-import']()}catch(e){toast(e.message,true)}});
-document.addEventListener('input',event=>{if(['note-title','note-content'].includes(event.target.id)&&noteDraft){noteDraft.title=$('#note-title').value;noteDraft.content=$('#note-content').value;noteDirty=true;if($('#note-status'))$('#note-status').textContent='尚未保存'}if(event.target.id==='resource-search'){resourceQuery=event.target.value;const at=event.target.selectionStart;render();$('#resource-search').focus();$('#resource-search').setSelectionRange(at,at)}});
-document.addEventListener('change',async event=>{if(event.target.dataset.plannerDone){try{await api['planner-done'](event.target.dataset.plannerDone,event.target.checked);await reload()}catch(e){toast(e.message,true)}}});
-document.addEventListener('submit',async event=>{if(!['course-add-form','planner-profile','video-settings-form'].includes(event.target.id))return;event.preventDefault();try{if(event.target.id==='course-add-form'){const f=new FormData(event.target),c=await api['course-create']({name:f.get('name'),mode:f.get('mode')});await reload();state.course=c.id;state.page='notes';noteDraft=null;noteId=null;$('#assistant-dialog').close();render();toast('课程已添加。')}if(event.target.id==='planner-profile'){await persistProfile();toast('档案已保存到本机。')}if(event.target.id==='video-settings-form'){extra.videoSettings=await api['video-settings-save']({asr:{baseUrl:$('#asr-base').value,model:$('#asr-model').value,language:$('#asr-language').value,apiKey:$('#asr-key').value,clearKey:$('#asr-clear-key').checked}});render();toast('视频配置已保存，密钥由系统加密。')}}catch(e){toast(e.message,true)}});
-const oldFlush=window.flushPendingNotes;window.flushPendingNotes=async()=>{await oldFlush?.();await saveCurrentNote();if($('#planner-profile'))await persistProfile()};
-window.Assistant={sidebar,currentPlannerTab:()=>plannerTab,page:key=>({home,notes,planner:plannerPage,extension:extensionPage})[key](),backupHtml,resetNote:()=>{noteId=null;noteDraft=null;noteDirty=false},initialize:async()=>{extra=await api['assistant-state']();api.onAssistantUpdate(library=>{state.library=library;if(['home','extension'].includes(state.page)&&!state.busy)render()})}};
+(() => {
+  'use strict';
+  const E = escapeHtml,
+    C = PlannerCore,
+    D = C.D;
+  let extra = {},
+    noteId = null,
+    noteDraft = null,
+    noteDirty = false,
+    noteSaveChain = Promise.resolve(),
+    plannerTab = 'profile',
+    resourceQuery = '';
+  const data = () => state.library.assistant;
+  const btn = (text, action, attrs = '', primary = false) =>
+    `<button type="button" class="button ${primary ? 'primary' : ''}" data-assistant="${action}" ${attrs}>${text}</button>`;
+  const field = (label, name, value = '', type = 'text') =>
+    `<label class="assistant-field"><span>${E(label)}</span><input name="${E(name)}" type="${type}" value="${E(value)}"></label>`;
+  const help = (text, label) =>
+    `<button type="button" class="assistant-tip" aria-label="${E(label)}" data-tip="${E(text)}">?</button>`;
+  const { plannerPage, extensionPage } = assistantPages({
+    data,
+    field,
+    btn,
+    help,
+    getTab: () => plannerTab,
+    getQuery: () => resourceQuery,
+    getExtra: () => extra,
+  });
+  async function reload() {
+    state.library = await api.library();
+    extra = await api['assistant-state']();
+  }
+  function sidebar() {
+    const nav = [
+      ['home', 'clock', '最近打开'],
+      ['room', 'layers', '课程资料'],
+      ['shelf', 'folder', '收藏与收集箱'],
+      ['planner', 'leaf', '规划顾问'],
+      ['notes', 'pen', '笔记'],
+      ['library', 'book', '例题'],
+      ['materials', 'folder', '课件'],
+      ['extension', 'eye', '浏览器扩展'],
+    ];
+    return `<aside class="sidebar"><nav class="nav" aria-label="主要导航">${nav.map(([key, ico, label]) => `<button data-action="nav" data-page="${key}" class="${state.page === key ? 'active' : ''}" ${state.page === key ? 'aria-current="page"' : ''}>${icon(ico)}${label}</button>`).join('')}</nav><div class="side-label">我的课程</div><nav class="chapter-nav" aria-label="课程">${state.library.courses.map((c) => `<button class="side-course" data-assistant="course-select" data-id="${E(c.id)}" aria-current="${state.course === c.id}"><span class="course-dot"></span>${E(c.name)}</button>`).join('')}<button class="side-course" data-assistant="course-add">＋ 添加课程</button>${
+      ['library', 'knowledge', 'methods', 'groups', 'review'].includes(state.page)
+        ? `<div class="side-label">本课工具</div>${[
+            ['knowledge', '课件知识点'],
+            ['methods', '章节方法'],
+            ['groups', '相似与变式'],
+            ['review', '自主复习'],
+          ]
+            .map(([k, l]) => `<button class="side-course" data-action="nav" data-page="${k}">${l}</button>`)
+            .join(
+              ''
+            )}<button class="side-course" data-action="chapter-manager">管理章节</button><button class="chapter-link" data-action="chapter" data-id="all">全部章节</button>${sidebarChapters()
+            .map(
+              (c) =>
+                `<button class="chapter-link" data-action="chapter" data-id="${E(c.id)}">${inlineMath(c.name)}</button>`
+            )
+            .join('')}`
+        : ''
+    }</nav><div class="side-footer"><button data-action="nav" data-page="settings">${icon('settings')}　设置与备份</button><button data-action="open-trash">${icon('folder')}　回收站</button><button data-action="open-guide">${icon('book')}　使用指南</button><small>本机保存 · v${E(state.version || '0.1.0')}</small></div></aside>`;
+  }
+  const home = CourseRoom.home;
+  function notes() {
+    const notes = data().notes.filter((n) => n.courseId === state.course);
+    return NotebookView({ notes, n: noteDraft || notes.find((x) => x.id === noteId), dirty: noteDirty, btn });
+  }
+  let autoSaveTimer,
+    profileTimer,
+    profileChain = Promise.resolve();
+  async function openNote(id) {
+    await window.flushPendingNotes();
+    const n = await api['read-source']('note', id);
+    if (!n) throw Error('笔记不存在。');
+    state.course = n.courseId;
+    state.page = 'notes';
+    noteId = n.id;
+    noteDraft = structuredClone(n);
+    noteDirty = false;
+    StudyDesk.remember('note', id);
+    render();
+  }
+  function backupHtml() {
+    return `<section class="assistant-card"><h2>完整备份与迁移</h2><p>完整备份包含课件原件、题库、课程笔记、规划与视频问答；不包含模型密钥和本机连接令牌。备份可能包含私人学习资料，请自行保管。</p><div class="actions">${btn('导出完整备份', 'backup')}${btn('恢复完整备份', 'restore')}${window.studyBrowser?'':btn('从旧拾题复制导入', 'legacy-import')}</div><p class="assistant-muted">${window.studyBrowser?'资料绑定当前浏览器和本站地址。清除站点数据或退出隐私窗口前，请先导出备份。共用电脑请分开使用浏览器用户配置。':'旧题库仅在新资料库导入。旧规划请在规划顾问中导入 JSON。原项目和原数据保持原位。'}</p></section>`;
+  }
+  function openDialog(html) {
+    let d = $('#assistant-dialog');
+    if (!d) {
+      d = document.createElement('dialog');
+      d.id = 'assistant-dialog';
+      d.className = 'assistant-dialog';
+      document.body.append(d);
+    }
+    d.innerHTML = html;
+    d.showModal();
+  }
+  function addCourseDialog() {
+    const existing = new Set(state.library.courses.map(c => c.name));
+    const option = name => {
+      const added = existing.has(name);
+      return `<label class="course-option">
+        <input type="radio" name="preset" value="${E(name)}" required ${added ? 'disabled' : ''}>
+        <span ${added ? 'title="已添加"' : ''}>${E(name)}${added ? '<small aria-label="已添加">✓</small>' : ''}</span>
+      </label>`;
+    };
+    const groups = CoursePrint.presets.map(({label,names},i) =>
+      `<fieldset><legend><b>0${i+1}</b> ${label}</legend><div class="subject-grid">${names.map(option).join('')}</div></fieldset>`
+    ).join('');
+    openDialog(`<form id="course-add-form">
+      <header><div><div class="course-kicker">COURSE ARCHIVE &nbsp; / &nbsp; NEW</div><h2>添加课程</h2></div>
+        <span>✓ 已添加</span></header>
+      <div class="subject-list">${groups}
+        <div class="custom-course">
+          <label class="course-option"><input type="radio" name="preset" value="" required><span>＋ 自定义</span></label>
+          <input name="name" type="text" required maxlength="80" placeholder="输入课程名称" aria-label="自定义课程名称" autocomplete="off" disabled hidden>
+        </div>
+      </div>
+      <footer>
+        <label class="course-mode">整理方式<select name="mode"><option value="general">通用学科 AI 整理</option><option value="math">数学深度整理</option></select></label>
+        <div class="actions"><button class="button" type="button" data-assistant="dialog-close">取消</button><button class="button primary" type="submit" disabled>添加</button></div>
+      </footer>
+      <div class="course-error" role="alert"></div>
+    </form>`);
+    const form = $('#course-add-form');
+    const custom = form.elements.namedItem('name');
+    const mode = form.elements.namedItem('mode');
+    const submit = form.querySelector('[type="submit"]');
+    const error = form.querySelector('.course-error');
+    let manual = false;
+    function sync() {
+      const name = form.elements.namedItem('preset').value || custom.value.trim();
+      if (!manual) mode.value = CoursePrint.modeFor(name);
+      error.textContent = existing.has(name) ? '已有同名课程，请换一个名称。' : '';
+      submit.disabled = !name || existing.has(name);
+    }
+    form.addEventListener('change', event => {
+      if (event.target === mode) manual = true;
+      if (event.target.name !== 'preset') return;
+      custom.hidden = custom.disabled = !!event.target.value;
+      manual = false;
+      sync();
+      if (!custom.hidden) custom.focus();
+    });
+    custom.addEventListener('input',sync);
+  }
+  async function saveCurrentNote() {
+    clearTimeout(autoSaveTimer);
+    if (!noteDirty || !noteDraft) return;
+    noteSaveChain = noteSaveChain
+      .catch(() => {})
+      .then(async () => {
+        if (!noteDirty || !noteDraft) return;
+        const draft = { ...noteDraft };
+        const saved = await api['note-save'](draft);
+        noteId = saved.id;
+        if ($('#note-files') && !$('#note-files').children.length)
+          $('#note-files').innerHTML = btn('导出 Markdown', 'note-export') + StudyDesk.remove('note', noteId);
+        if (noteDraft && noteDraft.content === draft.content && noteDraft.title === draft.title) {
+          noteDraft = saved;
+          noteDirty = false;
+        } else if (noteDraft) {
+          noteDraft.id = saved.id;
+          noteDraft.version = saved.version;
+        }
+        await refreshLibrary();
+        StudyDesk.remember('note', noteId);
+        const status = $('#note-status');
+        if (status) status.textContent = noteDirty ? '还有新修改尚未保存' : '已保存到本机';
+        return saved;
+      });
+    return noteSaveChain;
+  }
+  async function persistProfile() {
+    clearTimeout(profileTimer);
+    const f = $('#planner-profile');
+    if (!f) return;
+    const p = { ...data().planner.profile },
+      form = new FormData(f);
+    for (const key of ['name', 'major', 'grade', 'schoolName', 'gpa', 'rank', 'level', 'note'])
+      p[key] = form.get(key) || '';
+    p.hours = Number(form.get('hours'));
+    p.schoolMode = p.schoolName ? 'name' : 'none';
+    p.routes = form.getAll('route');
+    const ids = new Set(form.getAll('document'));
+    p.attachments = [...ids].map((id) => ({ id }));
+    profileChain = profileChain
+      .catch(() => {})
+      .then(async () => {
+        await api['planner-save'](p);
+        await reload();
+      });
+    return profileChain;
+  }
+  document.addEventListener('click', async (event) => {
+    const b = event.target.closest('[data-assistant]');
+    if (!b || b.disabled) return;
+    const act = b.dataset.assistant;
+    try {
+      if (state.busy && ['note-new', 'note-open', 'course-add', 'course-select'].includes(act))
+        throw Error('请等待当前任务完成。');
+      if (act.startsWith('nav-')) {
+        await window.flushPendingNotes();
+        state.page = act.slice(4);
+        render();
+        return;
+      }
+      if (act === 'course-select') {
+        await window.flushPendingNotes();
+        state.course = b.dataset.id;
+        state.chapter = 'all';
+        state.exercise = null;
+        noteDraft = null;
+        noteId = null;
+        state.query = '';
+        render();
+      }
+      if (act === 'course-add') addCourseDialog();
+      if (act === 'dialog-close') $('#assistant-dialog').close();
+      if (act === 'import-material') document.querySelector('[data-action="import"]').click();
+      if (act === 'note-new') {
+        await saveCurrentNote();
+        noteId = null;
+        noteDraft = { courseId: state.course, title: '未命名笔记', content: '', version: 0 };
+        noteDirty = true;
+        render();
+      }
+      if (act === 'note-open') await openNote(b.dataset.id);
+      if (act === 'note-save') {
+        await saveCurrentNote();
+        render();
+        toast('笔记已保存。');
+      }
+      if (act === 'note-export') {
+        await saveCurrentNote();
+        await api['note-export'](noteId);
+      }
+      if (act === 'note-preview') {
+        $('#note-preview').innerHTML = rich(noteDraft?.content || '');
+        $('#note-preview').scrollIntoView({ block: 'nearest' });
+      }
+      if (act === 'note-source') await api['open-video'](noteDraft.source);
+      if (act === 'note-restore') {
+        await saveCurrentNote();
+        if (!confirm('恢复此版本？当前内容会保留为历史版本。')) return;
+        const n = await api['note-restore'](noteId, Number(b.dataset.index));
+        await reload();
+        noteDraft = n;
+        noteDirty = false;
+        render();
+      }
+      if (act === 'document-import') {
+        await saveCurrentNote();
+        const imported = await api['document-import'](state.course);
+        if (!Number(imported)) return;
+        await reload();
+        if (window.Terminal && !['room', 'notes'].includes(state.page)) state.page = 'materials';
+        toast(`已导入 ${imported} 份文档。`);
+        render();
+      }
+      if (act === 'note-generate' && ensureAI()) {
+        if (!$('#note-source').value) throw Error('请先选择可读取的资料。');
+        const sourceId = $('#note-source').value,
+          courseId = state.course,
+          style = b.dataset.style;
+        const preview = await api['source-preview']({ courseId, sourceId });
+        if (!confirm(preview.coverage + '。预计调用 ' + preview.calls + ' 次，按服务商费率收费。继续整理？'))
+          return;
+        await saveCurrentNote();
+        await runTask(async () => {
+          const n = await api['note-generate']({ courseId, sourceId, style });
+          await reload();
+          noteDraft = n;
+          noteId = n.id;
+          noteDirty = false;
+          state.page = 'notes';
+          toast('课程笔记已整理并保存。');
+        });
+      }
+      if (act === 'planner-tab') {
+        if (plannerTab === 'profile') await persistProfile();
+        plannerTab = b.dataset.tab;
+        render();
+      }
+      if (act === 'planner-courses') {
+        await persistProfile();
+        const p = {
+          ...data().planner.profile,
+          subjects: state.library.courses.map((c) => ({
+            id: c.id,
+            name: c.name,
+            cat: 'major',
+            credit: 3,
+            difficulty: 'mid',
+            manual: true,
+          })),
+          subjectsEdited: true,
+        };
+        await api['planner-save'](p);
+        await reload();
+        render();
+        toast('已采用课程清单，默认每门3学分，可继续在顾问中说明实际情况。');
+      }
+      if (act === 'planner-import') {
+        await window.flushPendingNotes();
+        await api['planner-import']();
+        await reload();
+        render();
+      }
+      if (act === 'planner-export') await api['planner-export']();
+      if (act === 'planner-restore') {
+        if (!confirm('恢复这份方案和勾选？当前方案也会保留为历史。')) return;
+        await api['planner-restore'](Number(b.dataset.index));
+        await reload();
+        render();
+      }
+      if (['planner-generate', 'planner-retry'].includes(act) && ensureAI()) {
+        const estimate = await api['planner-estimate'](b.dataset.stage);
+        const price = Number($('#planner-rate')?.value);
+        const priceHint =
+          price > 0
+            ? ' 按每字符约 1 token 粗估输入 ¥' + ((price * estimate.chars) / 1000000).toFixed(3) + '。'
+            : '';
+        if (
+          !confirm(
+            '预计调用 ' +
+              estimate.calls +
+              ' 次，输入约 ' +
+              estimate.chars.toLocaleString() +
+              ' 字符。' +
+              priceHint +
+              '重试和输出另计，按服务商费率收费。旧方案保留。是否继续？'
+          )
+        )
+          return;
+        await runTask(async () => {
+          await api['planner-generate'](act === 'planner-retry' ? b.dataset.stage : undefined);
+          await reload();
+          toast('阶段建议已保存。');
+        });
+      }
+      if (act === 'planner-chat' && ensureAI()) {
+        const question = $('#planner-question').value.trim();
+        if (!question) throw Error('先写下你的问题。');
+        await runTask(async () => {
+          await api['planner-chat'](question);
+          await reload();
+        });
+      }
+      if (act === 'open-resource') await api['open-resource'](b.dataset.id);
+      if (act === 'bridge-install') {
+        await api['bridge-install']();
+        toast('本机连接已安装。接着在浏览器加载扩展文件夹。');
+      }
+      if (act === 'copy-extension-id') {
+        await navigator.clipboard.writeText(extra.extensionId || '');
+        toast('扩展标识已复制。');
+      }
+      if (act === 'extension-open') await api['extension-open']();
+      if (act === 'open-bilibili') await api['open-bilibili']();
+      if (['backup', 'restore', 'legacy-import', 'planner-export'].includes(act))
+        await window.flushPendingNotes();
+      if (act === 'backup') {
+        const result = await api['assistant-backup']();
+        if (!result.canceled) toast('完整备份已导出。');
+      }
+      if (act === 'restore') await api['assistant-restore']();
+      if (act === 'legacy-import') await api['legacy-import']();
+    } catch (e) {
+      toast(e.message, true);
+    }
+  });
+  document.addEventListener('input', (event) => {
+    if (event.target.closest('#planner-profile')) {
+      clearTimeout(profileTimer);
+      profileTimer = setTimeout(() => persistProfile().catch((e) => toast(e.message, true)), 1100);
+    }
+    if (['note-title', 'note-content'].includes(event.target.id) && noteDraft) {
+      noteDraft.title = $('#note-title').value;
+      noteDraft.content = $('#note-content').value;
+      noteDirty = true;
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(() => saveCurrentNote().catch((e) => toast(e.message, true)), 1100);
+      if ($('#note-status')) $('#note-status').textContent = '尚未保存';
+    }
+    if (event.target.id === 'resource-search') {
+      resourceQuery = event.target.value;
+      const at = event.target.selectionStart;
+      render();
+      $('#resource-search').focus();
+      $('#resource-search').setSelectionRange(at, at);
+    }
+  });
+  document.addEventListener('change', async (event) => {
+    if (event.target.dataset.plannerDone) {
+      try {
+        await api['planner-done'](event.target.dataset.plannerDone, event.target.checked);
+        await reload();
+      } catch (e) {
+        toast(e.message, true);
+      }
+    }
+  });
+  document.addEventListener('submit', async (event) => {
+    if (!['course-add-form', 'planner-profile', 'video-settings-form'].includes(event.target.id)) return;
+    event.preventDefault();
+    try {
+      if (event.target.id === 'course-add-form') {
+        const form = event.target, submit = form.querySelector('[type="submit"]');
+        if (submit.disabled) return;
+        const f = new FormData(form);
+        submit.disabled = true;
+        let c;
+        try {
+          await window.flushPendingNotes();
+          c = await api['course-create']({name:f.get('preset') || f.get('name'), mode:f.get('mode')});
+        } catch (error) {
+          form.querySelector('.course-error').textContent = error.message;
+          submit.disabled = false;
+          return;
+        }
+        await reload();
+        state.course = c.id;
+        state.page = window.Terminal ? 'recent' : 'notes';
+        noteDraft = null;
+        noteId = null;
+        noteDirty = false;
+        $('#assistant-dialog').close();
+        render();
+        toast('课程已添加。');
+      }
+      if (event.target.id === 'planner-profile') {
+        await persistProfile();
+        toast('档案已保存到本机。');
+      }
+      if (event.target.id === 'video-settings-form') {
+        extra.videoSettings = await api['video-settings-save']({
+          asr: {
+            baseUrl: $('#asr-base').value,
+            model: $('#asr-model').value,
+            language: $('#asr-language').value,
+            apiKey: $('#asr-key').value,
+            clearKey: $('#asr-clear-key').checked,
+          },
+        });
+        render();
+        toast('视频配置已保存，密钥由系统加密。');
+      }
+    } catch (e) {
+      toast(e.message, true);
+    }
+  });
+  const oldFlush = window.flushPendingNotes;
+  window.flushPendingNotes = async () => {
+    await oldFlush?.();
+    await saveCurrentNote();
+    if ($('#planner-profile')) await persistProfile();
+  };
+  window.Assistant = {
+    openNote,
+    sidebar,
+    currentPlannerTab: () => plannerTab,
+    page: (key) => ({ home, notes, planner: plannerPage, extension: extensionPage })[key](),
+    backupHtml,
+    resetNote: () => {
+      noteId = null;
+      noteDraft = null;
+      noteDirty = false;
+    },
+    initialize: async () => {
+      extra = await api['assistant-state']();
+      api.onAssistantUpdate((library) => {
+        state.library = library;
+        if (['home','recent','shelf','room'].includes(state.page) && !state.busy) render();
+      });
+    },
+  };
 })();

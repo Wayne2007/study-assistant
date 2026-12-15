@@ -1,0 +1,60 @@
+/* RhineLabUI boot stage, adapted to the course library and system fonts. */
+#opening{
+  position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+  border:0;padding:0;margin:0;overflow:hidden;box-shadow:none;background:#e7e7e1;
+  color:#111410;font:500 20px/1.12 Arial,sans-serif;letter-spacing:.06em;text-align:left;
+}
+#opening::backdrop{background:transparent;backdrop-filter:none}
+#opening .boot-background{position:absolute;inset:0;background:radial-gradient(ellipse at 51% 48%,#f6f6f1,#e9e8e3 76%,#e8e3dc)}
+#opening .boot-background svg{width:100%;height:100%;opacity:.46;filter:blur(2px)}
+#opening .intro-stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform:translate(-50%,-50%) scale(var(--zoom));pointer-events:none}
+#opening .intro-stage>div{position:absolute;white-space:nowrap;opacity:0}
+#opening .access-text{top:528px;left:0;width:100%;text-align:center;font-size:22px;letter-spacing:.14em}
+#opening .boot-logo{width:310px;height:184px;left:512px;top:452px;text-align:center}
+#opening .boot-logo svg{width:100%;height:100%;display:block}
+#opening .boot-logo span{position:absolute;inset:151px 0 auto;font-size:22px;font-weight:900;letter-spacing:.105em}
+#opening .auth-status{left:931px;top:526px;font-size:24px;display:flex;align-items:center;gap:15px;letter-spacing:.08em}
+#opening .auth-status i{display:block;background:#e88921;width:9px;height:9px}
+#opening .scan,#opening .scan svg{inset:0;width:100%;height:100%}
+#opening .scan>span{position:absolute;inset:0;display:grid;place-content:center;font-weight:500}
+#opening .welcome{left:680px;top:403px;width:560px;height:340px;transform-origin:50% 44%;text-align:center}
+#opening .welcome-heading{position:relative;line-height:65px;font-size:55px;font-weight:500;letter-spacing:.09em}
+#opening .welcome-panel{position:absolute;inset:-59px 5px 7px;background:#111410}
+#opening .welcome-company{position:absolute;inset:67px 30px auto;height:61px}
+#opening .welcome-company strong{position:absolute;inset:0;font-size:46px;line-height:61px;letter-spacing:.025em}
+#opening .welcome-company .welcome-highlight{background:#111410;color:#f6f6f0}
+#opening .welcome-database{position:absolute;top:137px;width:100%;font-size:36px;letter-spacing:.12em}
+#opening .welcome img{position:absolute;top:205px;left:234px;width:92px}
+#opening .intro-brand,#opening .intro-powered,#skip-opening{position:absolute;left:4vw;font:600 clamp(10px,.82vw,17px)/1.4 Arial,sans-serif;letter-spacing:.11em}
+#opening .intro-brand{top:6vh;display:grid;gap:2px}
+#opening .intro-brand b{font-weight:900;font-size:1.32em}
+#opening .intro-powered{bottom:6vh;font-weight:500}
+#skip-opening{left:auto;right:4vw;bottom:calc(6vh - 12px);padding:12px 14px;border:1px solid #25281f70;color:#131710;background:transparent}
+#skip-opening:focus:not(:focus-visible){outline:none}
+#skip-opening:hover{color:white;background:#21251f}
+#skip-opening:disabled{opacity:0;pointer-events:none;transition:opacity .16s ease-out}
+#opening:has(#skip-opening:disabled):not(.array-entry #opening){background-color:white;transition:background-color .18s ease-out}
+#opening .intro-powered,#opening .intro-brand>*{opacity:0}
+@media(max-width:560px){
+  #opening .auth-status{left:50%;top:680px;transform:translateX(-50%);font-size:32px}
+  #opening .access-text{font-size:29px}
+  #opening .intro-powered{font-size:8px}
+  #skip-opening{padding:10px}
+}
+
+/* Reveal the live canvas underneath the still-modal opening controls. */
+.array-entry #opening{background:transparent}
+.array-entry #opening::after{content:"";position:absolute;inset:0;pointer-events:none;background:white;opacity:var(--veil,0)}
+#opening .intro-array{position:absolute;left:55vw;top:42%;width:36vw;opacity:0;
+  font:600 clamp(13px,1.5vw,26px) Arial,sans-serif;letter-spacing:.07em}
+#opening .intro-array span{padding:5px 9px;background:#f8f6ecd4}
+#opening .intro-array i{display:block;height:1px;margin-top:17px;background:#171c16;transform-origin:left}
+#opening .intro-array i::before{content:"";display:block;width:7px;height:7px;background:#ec9321;transform:translateY(-3px)}
+#opening .intro-brand{opacity:var(--intro-ink,1)}
+.array-entry .terminal{background:white}
+.array-entry .terminal .archive-stage{opacity:var(--intro-entry)}
+.array-entry .frost::before,.array-entry .frost::after{opacity:var(--intro-glass)}
+.array-entry .terminal .archive-stage .haze{opacity:calc(.4 + .6 * var(--intro-glass))}
+.array-entry .terminal>:not(.archive-stage){opacity:var(--intro-ui)}
+.array-entry .front #main{opacity:var(--intro-ui);transform:translateY(calc(15px * (1 - var(--intro-ui))))}
+@media(max-width:700px){#opening .intro-array{left:9vw;top:62%;width:82vw}}

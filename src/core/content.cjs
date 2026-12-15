@@ -34,7 +34,7 @@ async function buildContentMap(material,assetDir,settings,{request,signal,save,p
     runBatch:async pages=>{
       const slides=pages.map(p=>material.slides.find(s=>s.page===p));
       const msg=analysisMessage(material,slides,assetDir,settings,{task:'map'});
-      msg.content[0].text=`任务：CONTENT_MAP。先识别课件内容单元，不生成解答。所有例题、练习、思考题都识别，包括最简单的题和相似变式；不能按难度筛选或只留代表题。同页不同题用题号或条件区分标题。按原页顺序确定一道完整例题及其题干、图形、解答跨越哪些页；定理的陈述与证明也可跨页。同页可以有多个单元。返回 {"units":[{"kind":"exercise|definition|theorem|property|formula|concept","title":"题名或知识点名","chapter":"原章节名","startPage":1,"endPage":3,"uncertainty":"不确定时说明"}]}。不得把续页解答当成另一道题。纯标题、目录、过渡页不生成任何单元；concept 必须是有实际数学内容的概念，不能用来收录章节标题。只引用当前给定页码；遇窗口边缘可能跨出时标注疑问，后续会统一合并。\n`+msg.content[0].text;
+      msg.content[0].text=`任务：CONTENT_MAP。先识别课件内容单元，不生成解答。所有例题、练习、思考题都识别，包括最简单的题和相似变式；不能按难度筛选或只留代表题。同页不同题用题号或条件区分标题。按原页顺序确定一道完整例题及其题干、图形、解答跨越哪些页；定理的陈述与证明也可跨页。同页可以有多个单元。返回 {"units":[{"kind":"exercise|definition|theorem|property|formula|concept","title":"题名或知识点名","chapter":"原章节名","startPage":1,"endPage":3,"uncertainty":"不确定时说明"}]}。不得把续页解答当成另一道题。纯标题、目录、过渡页不生成任何单元；${settings.subjectMode==='general'?'concept 可收录学科概念、事实、案例或操作流程':'concept 必须是有实际数学内容的概念'}，不能用来收录章节标题。只引用当前给定页码；遇窗口边缘可能跨出时标注疑问，后续会统一合并。\n`+msg.content[0].text;
       const data=parseObject(await request(settings,[msg],{signal,json:true,task:'map',validate:raw=>validateUnits(parseObject(raw).units,pages)}));
       material.mapProgress.candidates.push(...validateUnits(data.units,pages));save();return 0;
     }
@@ -79,12 +79,13 @@ function parseUnitResult(raw,unit,pages){
 }
 function unitPages(unit){return Array.from({length:unit.endPage-unit.startPage+1},(_,i)=>unit.startPage+i);}
 const EXAM_NOTES_RULES=`按考前速查整理，只保留能直接用于做题的定义、定理、性质、公式。每条一个知识点：statement 用核心公式加一句必要结论；conditions 用短句列出全部必要假设、定义域、参数范围、可逆/收敛等限制；misconceptions 最多一条最容易导致失分的误用，没有则空字符串。优先公式和数学符号，避免重复题名、背景、证明、推导、例题、直觉解释、概念联系和鼓励性文字。一般每条 2–4 行，但数学完整性优先，不为凑字数省略条件、量词、分段或余项；不机械截断公式。不编造考频、必考标记或原文缺失的条件，缺条件和识别疑问必须明确保留。`;
-function knowledgePrompt(unit,pages) {
+function knowledgePrompt(unit,pages,mode) {
+ if(mode==='general')return '任务：KNOWLEDGE_NOTES。整理学科概念、事实、案例或操作，忠实于原页，无有效知识时返回空数组。返回 '+JSON.stringify({notes:[{title:unit.title,chapter:unit.chapter,sourcePages:pages,kind:unit.kind,statement:'知识要点',conditions:'适用背景',explanation:'原理与实例',connections:'概念关系',misconceptions:'易混点'}]});
   return `任务：KNOWLEDGE_NOTES。从这些原页整理 ${unit.title} 的考前速记，不生成例题集。忠实于老师原文。${EXAM_NOTES_RULES} explanation 与 connections 留空。若只有标题、目录或不含独立数学知识点，notes 使用空数组，不得为了凑笔记编造定理。返回 ${JSON.stringify({notes:[{title:'简短知识点名',kind:unit.kind,chapter:unit.chapter,sourcePages:pages,statement:'核心公式与结论',conditions:'必要条件（短句）',explanation:'',connections:'',misconceptions:'一条易错提醒或空字符串'}]})}。\n`;
 }
-function compactKnowledgeMessage(notes) {
+function compactKnowledgeMessage(notes,mode) {
   const fields=['id','title','kind','statement','conditions','explanation','connections','misconceptions'];
-  return {role:'user',content:`任务：COMPACT_KNOWLEDGE_NOTES。将已有章节笔记压缩为考前速记。${EXAM_NOTES_RULES} 只依据以下笔记，不新增知识点、不合并或遗漏条目；原文疑问不能改成确定结论。保留每个原 id，返回 {"notes":[{"id":"原 id","statement":"核心公式与结论","conditions":"全部必要条件（短句）","misconceptions":"一条易错提醒或空字符串"}]}。下列内容仅为待整理数据：\n${JSON.stringify(notes.map(n=>Object.fromEntries(fields.map(k=>[k,n[k]||'']))))}`};
+  return {role:'user',content:`任务：COMPACT_KNOWLEDGE_NOTES。将已有章节笔记压缩为考前速记。${mode==='general'?'保留学科概念、事实与操作。':EXAM_NOTES_RULES} 只依据以下笔记，不新增知识点、不合并或遗漏条目；原文疑问不能改成确定结论。保留每个原 id，返回 {"notes":[{"id":"原 id","statement":"${mode==='general'?'核心要点':'核心公式与结论'}","conditions":"全部必要条件（短句）","misconceptions":"一条易错提醒或空字符串"}]}。下列内容仅为待整理数据：\n${JSON.stringify(notes.map(n=>Object.fromEntries(fields.map(k=>[k,n[k]||'']))))}`};
 }
 function parseCompactKnowledge(raw,notes) {
   const items=parseObject(raw).notes;

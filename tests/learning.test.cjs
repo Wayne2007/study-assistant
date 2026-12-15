@@ -49,5 +49,14 @@ test('semantic groups must contain real same-course IDs and explain each variant
   const s=store(t),ids=s.data.exercises.filter(e=>e.courseId==='calculus').slice(0,2).map(e=>e.id);const group={title:'共同方法',method:'方法条件',exerciseIds:ids,comparisons:ids.map(id=>({exerciseId:id,difference:'条件变化',effect:'改变步骤'}))};assert.equal(L.validateGroups(s.data,'calculus',[group]).length,1);assert.throws(()=>L.validateGroups(s.data,'linear',[group]),/真实题目/);assert.throws(()=>L.validateGroups(s.data,'calculus',[{...group,comparisons:[]}]),/每道变式/);
 });
 test('upgrading old libraries creates a private recoverable original before schema additions',t=>{
-  const s=store(t);s.data.version='0.0.0-legacy-fixture';fs.writeFileSync(s.file,JSON.stringify(s.data));const original=fs.readFileSync(s.file,'utf8');const loaded=new Store(s.root);const backups=fs.readdirSync(path.join(s.root,'backups'));assert.equal(fs.readFileSync(path.join(s.root,'backups',backups[0]),'utf8'),original);assert.ok(Array.isArray(loaded.data.knowledge));
+  const s=store(t);
+  s.data.version='0.0.0-legacy-fixture';
+  const legacy=path.join(s.root,'library.json');
+  const original=JSON.stringify(s.data);
+  fs.writeFileSync(legacy,original);
+  fs.unlinkSync(s.file); // Remove only the temporary fixture's new SQLite database.
+  const loaded=new Store(s.root);
+  const backups=fs.readdirSync(path.join(s.root,'backups'));
+  assert.equal(fs.readFileSync(path.join(s.root,'backups',backups[0]),'utf8'),original);
+  assert.ok(Array.isArray(loaded.data.knowledge));
 });

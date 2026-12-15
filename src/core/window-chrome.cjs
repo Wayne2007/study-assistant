@@ -1,4 +1,4 @@
-const TITLEBAR={color:'#f1f0f7',symbolColor:'#6150ad',height:42};
+const TITLEBAR={color:'#f6f6f8',symbolColor:'#6150ad',height:42};
 function installWindowChrome(win,handle) {
   const state=()=>({maximized:win.isMaximized(),fullscreen:win.isFullScreen(),zoom:Math.round(win.webContents.getZoomFactor()*100)});
   const send=()=>{if(!win.isDestroyed()&&!win.webContents.isDestroyed())win.webContents.send('window-state',state());};

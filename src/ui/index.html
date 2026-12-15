@@ -14,12 +14,14 @@
   <link rel="stylesheet" href="solution-layout.css">
   <link rel="stylesheet" href="assistant.css">
   <link rel="stylesheet" href="interaction.css">
+  <link rel="stylesheet" href="course-picker.css">
   <script src="vendor/gsap-3.15.0.min.js" defer></script>
   <script src="navigation-motion.js" defer></script>
   <script src="interaction.js" defer></script>
   <script src="../../node_modules/katex/dist/katex.min.js" defer></script>
   <script src="math-text.js" defer></script>
   <script src="study-format.js" defer></script>
+  <script src="course-print.js" defer></script>
   <script src="app.js" defer></script>
   <script src="reader.js" defer></script>
   <script src="features.js" defer></script>
@@ -28,13 +30,27 @@
   <script src="user-guide.js" defer></script>
   <script src="../planner/catalog.js" defer></script>
   <script src="../planner/core.js" defer></script>
+  <link rel="stylesheet" href="desk.css">
+  <script src="desk.js" defer></script>
+  <script src="notebook.js" defer></script>
+  <script src="assistant-pages.js" defer></script>
+  <link rel="stylesheet" href="paper.css">
+  <script src="page-marks.js" defer></script>
+  <link rel="stylesheet" href="learning.css">
+  <link rel="stylesheet" href="drop-import.css">
+  <script src="mindmap.js" defer></script>
+  <script src="bilibili.js" defer></script>
+  <script src="video-import.js" defer></script>
+  <script src="course.js" defer></script>
   <script src="assistant.js" defer></script>
+  <script src="drop-upload.js" defer></script>
+  <script src="drop-import.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到学习内容</a>
-  <header class="window-titlebar" id="window-titlebar" aria-label="拾题窗口标题栏">
+  <header class="window-titlebar" id="window-titlebar" aria-label="学习助手窗口标题栏">
     <div class="titlebar-inner">
-      <div class="titlebar-brand"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3zM12 6v15"/></svg><strong>学习助手</strong><span>需要时，随手有帮助</span></div>
+      <div class="titlebar-brand"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3zM12 6v15"/></svg><strong>学习助手</strong></div>
       <nav class="window-menus" aria-label="应用菜单">
         <div class="window-menu">
           <button class="window-menu-trigger" data-window-menu="edit" aria-haspopup="menu" aria-expanded="false" aria-controls="window-edit-menu">编辑</button>
@@ -60,7 +76,7 @@
           </div>
         </div>
       </nav>
-      <span class="titlebar-hint">本机资料 · 按需使用</span>
+      <span class="titlebar-hint">本机资料</span>
     </div>
   </header>
   <button class="button small fullscreen-exit" data-window-command="fullscreen" aria-label="退出全屏">退出全屏 · F11</button>

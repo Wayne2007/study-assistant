@@ -47,6 +47,7 @@ async function completion(settings, messages, { signal, fetchImpl = fetch, json 
     res = await fetchImpl(endpointFor(s.baseUrl), { method: 'POST', headers,
       body: JSON.stringify(requestBody({...s,subjectMode:settings.subjectMode},messages,{json,task,deep,system})), signal });
   } catch (e) {
+    if (process.platform === 'browser' && (e.offline || !signal?.aborted)) throw e;
     if (signal?.aborted) throw new Error('处理已取消，已完成的题目已保留。');
     throw new Error('无法连接 AI 服务，请检查地址、网络及服务可用性。');
   }
@@ -60,7 +61,7 @@ async function completion(settings, messages, { signal, fetchImpl = fetch, json 
       }
     }
     const hints = { 401: '密钥无效或已失效', 403: '服务拒绝访问或模型无权限', 404: '服务地址或模型名称不正确', 429: '请求限流或余额不足' };
-    throw new Error(`AI 服务返回 ${res.status}：${hints[res.status] || '请检查服务状态或稍后重试'}。`);
+    throw Object.assign(new Error(`AI 服务返回 ${res.status}：${hints[res.status] || '请检查服务状态或稍后重试'}。`),{status:res.status});
   }
   let data;
   try { data = await res.json(); }
@@ -118,7 +119,7 @@ function analysisMessage(material, batch, assetDir, settings,{task='exercise'}={
   const dataStart=prompt.indexOf('以下为待分析的课件数据：');
   const scope=`课程：${material.courseName}。课件文件名：${material.name}。全课件页数：${material.slides.length}。\n`;
   const nearby=(batch.length?material.slides.filter(s=>s.page>=batch[0].page-6&&s.page<=batch.at(-1).page+2):[]).map(s=>`${s.page}: ${s.title}`).join('\n');
-  const exercisePrompt=prompt.replace(/全课件标题索引[\s\S]*?本批次可能/,`邻近页标题（仅作上下文）：\n${nearby}\n本批次可能`);
+  const exercisePrompt=prompt.replace('独立 LaTeX 公式组成的完整推导，分行对齐，按逻辑用因为和所以符号',settings.subjectMode==='general'?'按本学科习惯写出解释、案例分析或实际操作':'独立 LaTeX 公式组成的完整推导，分行对齐，按逻辑用因为和所以符号').replace(/全课件标题索引[\s\S]*?本批次可能/,`邻近页标题（仅作上下文）：\n${nearby}\n本批次可能`);
   const taskPrompt=task==='exercise'?exercisePrompt:scope+`邻近页标题（仅作上下文）：\n${nearby}\n`+prompt.slice(dataStart);
   const content = [{ type: 'text', text: taskPrompt }];
   if (settings.vision) {

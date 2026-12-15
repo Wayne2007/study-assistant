@@ -1,0 +1,163 @@
+.course-reading .study-tabs { flex-wrap:wrap; column-gap:clamp(10px,1.35vw,22px); row-gap:2px }
+.room-answer { scroll-margin-top:16px }
+.course-reading, .room-answer { min-width:0 }
+.course-reading .room-answer .section-line { flex-wrap:wrap; gap:8px; }
+.course-reading .room-answer h2 { overflow-wrap:anywhere }
+.map-head,.map-ops,.lecture-actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px }
+.map-head p,.lecture p,.map-ops small { font-size:13px; line-height:1.7; color:#62675e; margin:0 }
+.map-head p { flex:1 1 220px }
+.map-ops { margin:12px 0 }
+.map-ops small { margin-left:auto }
+.map-canvas { overflow:auto; background:#f7f4ec; border:1px solid #d9d5c8; max-height:58vh; overscroll-behavior:contain }
+.map-canvas svg { display:block; width:100%; min-width:0; height:auto; margin:auto }
+#desk-modal.map-full { width:96vw; max-width:96vw; padding:16px }
+.map-outline { margin:12px 0; font-size:14px; overflow-wrap:anywhere }
+.map-outline summary { cursor:pointer; color:#315044 }
+.map-outline li { margin:5px 0; line-height:1.65 }
+.map-full .map-canvas { max-height:80vh }
+.map-full svg { width:auto; min-width:0; max-width:none }
+#desk-modal:has(.lecture) { width:min(650px,94vw); max-height:90vh; overflow:auto }
+.lecture { display:grid; gap:12px; color:#242d27 }
+.lecture small { color:#687264; font:600 10px/1.5 Arial,sans-serif; letter-spacing:.16em; border-left:5px solid #e79b3b; padding-left:9px }
+.lecture h2 { font-size:26px; margin:0 }
+.lecture .assistant-field { display:grid; gap:7px; margin:0; min-width:0; font-weight:500; font-size:13px }
+.lecture input:not([type=checkbox]),.lecture textarea { background:#fffef9; border:1px solid #c6c7ba; border-radius:0; padding:9px; width:100%; min-width:0; font:inherit; font-size:14px; line-height:1.6 }
+.lecture [hidden] { display:none!important }
+.lecture-actions a { color:#244b3c; font-size:14px }
+.voice-choice { display:flex; align-items:center; gap:8px; font-size:13px }
+.voice-config,.voice-config>div,#lecture-result { display:grid; gap:10px }
+.voice-config>div { grid-template-columns:1fr 1fr }
+.voice-config,#lecture-result { padding-top:14px; border-top:1px solid #ccc9bd }
+#lecture-status { color:#895517; overflow-wrap:anywhere; white-space:pre-line }
+#lecture-status:empty { display:none }
+.lecture #lecture-stop,.lecture #lecture-save { justify-self:start }
+@media(max-width:760px) {
+  .inside .context:has([data-video-import]) { flex-wrap:wrap; gap:6px; height:auto }
+  .inside .context .top-actions { flex-wrap:wrap; gap:4px }
+  .inside .context .top-actions .button { font-size:12px; padding:5px 7px }
+  .section-line:has([data-video-import]), .section-line:has([data-video-import]) .actions { flex-wrap:wrap }
+  .voice-config>div { grid-template-columns:1fr }
+}
+
+/* Toolbar: one import dropdown next to the course picker */
+.detail-pane .context { position:relative; overflow:visible }
+.import-menu { position:relative; flex:none }
+.import-menu > summary { list-style:none; cursor:pointer; display:inline-flex; align-items:center; gap:5px; white-space:nowrap; font-size:12px; font-weight:600; min-height:30px; padding:4px 10px; border:1px solid var(--line); color:var(--ink); background:#fffdf7 }
+.import-menu > summary::-webkit-details-marker { display:none }
+.import-menu > summary::marker { content:"" }
+.import-menu > summary::after { content:""; width:0; height:0; border-left:4px solid transparent; border-right:4px solid transparent; border-top:5px solid currentColor; margin-left:2px; opacity:.65 }
+.import-menu > summary:hover { background:#ebe8da }
+.import-menu[open] > summary { background:#e9e5d6; border-color:#b9b4a3 }
+.import-menu[open] > summary::after { transform:rotate(180deg) }
+.detail-pane .context .import-menu > summary.button.primary { background:#fffdf7!important; border:1px solid var(--line)!important; color:var(--ink)!important }
+.import-panel { position:absolute; right:0; top:calc(100% + 8px); z-index:40; width:min(310px,calc(100vw - 40px)); display:grid; gap:2px; padding:6px; background:#fbf9f1; border:1px solid #c8c4b4; border-top:2px solid var(--accent); box-shadow:0 14px 34px #2a271c26 }
+.import-panel button { display:grid; grid-template-columns:20px minmax(0,1fr); column-gap:8px; align-items:center; width:100%; padding:9px 10px; text-align:left; color:var(--ink); background:none }
+.import-panel button:hover { background:#ece8d8 }
+.import-panel .icon { grid-row:1/3; width:18px; height:18px; color:var(--green) }
+.import-panel b { grid-column:2; font-size:13px; font-weight:700; line-height:1.4 }
+.import-panel small { grid-column:2; font-size:11px; line-height:1.5; color:var(--muted) }
+.import-menu:not([open]) .import-panel { display:none }
+.import-menu[open] .import-panel { display:grid }
+
+/* Library: courseware + documents, one inline smart-organize entry per item */
+.detail-pane .queue-toolbar.compact { display:flex; align-items:center; justify-content:flex-start; gap:10px; margin:0 0 10px; flex-wrap:wrap }
+.detail-pane .queue-toolbar.compact:empty { display:none }
+.detail-pane .queue-count { font-size:12px; color:var(--muted) }
+.detail-pane .materials-grid { gap:0 20px; margin:0 }
+.detail-pane .material { padding:14px 0; min-width:0 }
+.detail-pane .material-heading { display:flex; align-items:flex-start; gap:10px; min-width:0 }
+.detail-pane .material-heading > div:last-child { min-width:0 }
+.detail-pane .material h3 { overflow-wrap:anywhere; margin:0 0 2px }
+.detail-pane .material-info { font-size:12px; line-height:1.75; color:var(--muted); margin-top:4px }
+.detail-pane .material-actions { gap:6px; margin-top:10px }
+.detail-pane .material-actions .button { min-height:30px; padding:4px 9px; font-size:11px }
+.detail-pane .doc-list { margin-top:10px }
+.detail-pane .doc-list .section-line { margin:18px 0 6px }
+.detail-pane .doc-list .section-line h2 small { font-weight:400; color:var(--muted); font-size:12px; margin-left:4px }
+.detail-pane .doc-row { border-bottom:1px solid var(--line); gap:6px }
+.detail-pane .doc-row .file-row { border-bottom:0; padding:11px 4px; min-width:0 }
+.detail-pane .doc-row > .button { flex:none; white-space:nowrap; min-height:30px; padding:4px 9px; font-size:11px }
+.detail-pane .material-empty { border-top:1px solid var(--line); padding:18px 0 }
+
+/* Learning center: scratch pad + course-only lists */
+.detail-pane .scratch-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 4px }
+.detail-pane .scratch-head h2 { margin:0 }
+.detail-pane .scratch-head .button { flex:none; min-height:26px; padding:2px 6px; border-color:transparent; color:#315044; font-size:11px }
+.detail-pane .home-recent .file-head { margin-top:0 }
+.detail-pane .home-recent .first-file { min-height:100px; padding:20px 10px }
+.detail-pane .scratch textarea { min-height:86px; height:96px }
+.detail-pane .main:has(> .subnav) { padding-top:0 }
+.detail-pane .main > .subnav { border-top:none; margin-bottom:12px }
+
+
+/* Smart organize: choice first, then action; compact source drawer and wide split */
+.detail-pane .course-grid { display:grid; grid-template-columns:minmax(215px,26%) minmax(0,1fr); gap:22px; align-items:start }
+.detail-pane .source-pane { border-right:1px solid var(--line); padding-right:16px; min-width:0 }
+.detail-pane .source-drawer { min-width:0 }
+.detail-pane .source-drawer > summary { display:flex; align-items:baseline; justify-content:space-between; gap:8px; cursor:pointer; list-style:none; padding:8px 10px; background:#f1eee2; border:1px solid var(--line); border-left:3px solid var(--accent); font-size:12px; font-weight:700; color:var(--ink) }
+.detail-pane .source-drawer > summary::-webkit-details-marker { display:none }
+.detail-pane .source-drawer > summary::marker { content:"" }
+.detail-pane .source-drawer > summary::after { content:"+"; font-weight:600; color:#5f6558; flex:none }
+.detail-pane .source-drawer[open] > summary::after { content:"−" }
+.detail-pane .source-drawer > summary small { flex:1; min-width:0; text-align:right; font-size:11px; font-weight:400; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.detail-pane .source-body { padding:8px 8px 4px; border:1px solid var(--line); border-top:0 }
+.detail-pane .source-drawer:not([open]) > .source-body { display:none }
+.detail-pane .source-drawer[open] > .source-body { display:block }
+.detail-pane .source-tools { display:flex; gap:6px; align-items:center; margin:0 0 6px }
+.detail-pane .source-tools #source-filter { flex:1; min-width:0; margin:0; padding:6px 8px; font-size:12px; min-height:30px }
+.detail-pane .source-tools .button { flex:none; min-height:30px; padding:4px 6px; font-size:11px; white-space:nowrap }
+.detail-pane #source-list { max-height:min(32vh,230px); overflow:auto; overscroll-behavior:contain; padding-right:2px }
+.detail-pane .source-row { padding:6px 0 }
+.detail-pane .source-row label { font-size:12px }
+.detail-pane .course-reading .study-tabs { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; border:0; margin:0 0 9px; overflow:visible }
+.detail-pane .course-reading .study-tabs button { display:flex; align-items:center; justify-content:center; min-height:36px; padding:6px 3px; border:1px solid var(--line); border-bottom:2px solid transparent; background:#f4f1e6; color:#5c6156; font-size:12px; font-weight:600; white-space:nowrap }
+.detail-pane .course-reading .study-tabs button:hover { background:#ece8d8; color:var(--ink) }
+.detail-pane .course-reading .study-tabs button[aria-pressed="true"] { background:#e7ebdf; border-color:#b6bfad; border-bottom:2px solid var(--accent); color:#22332b; font-weight:700 }
+.detail-pane .room-top { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 10px; min-width:0 }
+.detail-pane .mode-hint { font-size:12px; line-height:1.65; color:var(--muted); margin:0 }
+.detail-pane .room-top .button { flex:none; min-height:26px; padding:2px 7px; font-size:11px; border-color:transparent; color:#315044 }
+.detail-pane .course-grid #room-question { min-height:84px; font-size:14px; line-height:1.75; padding:10px 12px }
+.detail-pane .room-submit { gap:10px; margin-top:10px }
+.detail-pane .room-submit .button.primary { min-height:40px; padding:8px 22px; font-size:13px; font-weight:700 }
+@container workspace (max-width:860px) {
+  .detail-pane .course-grid { grid-template-columns:minmax(0,1fr); gap:12px }
+  .detail-pane .source-pane { border-right:0; padding-right:0; padding-bottom:0 }
+  .detail-pane #source-list { max-height:132px }
+  .detail-pane .course-reading .study-tabs { position:sticky; top:0; z-index:2; background:var(--paper); padding-top:3px }
+}
+@container workspace (min-width:861px) {
+  .detail-pane .course-grid { grid-template-columns:minmax(220px,250px) minmax(0,1fr); gap:26px }
+  .detail-pane .source-pane { position:sticky; top:0; align-self:start; border-right:1px solid var(--line); padding-right:18px }
+  .detail-pane #source-list { max-height:min(56vh,520px) }
+
+  .detail-pane .course-grid #room-question { min-height:110px }
+}
+@container workspace (max-width:460px) {
+  .detail-pane .course-reading .study-tabs { gap:3px }
+  .detail-pane .course-reading .study-tabs button { font-size:11px; min-height:34px; padding:5px 1px }
+  .detail-pane .room-top { flex-wrap:wrap }
+  .detail-pane .room-submit .button.primary { flex:1 1 140px }
+  .detail-pane .source-tools { flex-wrap:wrap }
+}
+@media(max-width:699px) {
+  .import-menu > summary { min-height:34px; padding:6px 9px }
+  .import-panel { width:min(300px,calc(100vw - 34px)); right:-2px }
+}
+
+.detail-pane .source-drawer > summary { border-radius:0 }
+.terminal ~ #toast, body:has(.terminal) #toast {
+  width:max-content; max-width:min(650px,calc(100vw - 28px)); max-height:38vh;
+  overflow:auto; overflow-wrap:anywhere; padding:9px 16px;
+}
+body:has(.terminal) #toast:not(.error) { pointer-events:none }
+@media (max-width:480px) {
+  .terminal .mast nav { gap:7px; padding-left:0 }
+  .terminal .mast nav button[aria-current]::before { display:none }
+  .terminal .mast nav button { font-size:clamp(11px,3vw,12px) }
+  .detail-pane #source-list { max-height:100px }
+  .detail-pane .source-tools .button { min-height:32px }
+  .detail-pane .room-top .mode-hint { flex:1; line-height:1.4 }
+  .detail-pane .room-submit .button.primary { flex:0 1 auto }
+  .detail-pane .course-grid #room-question { min-height:54px; height:58px }
+  body:has(.terminal) #toast { font-size:12px; padding:8px 12px; top:12px; bottom:auto }
+}

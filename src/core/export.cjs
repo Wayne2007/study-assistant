@@ -13,6 +13,7 @@ function markdownHtml(input) {
   }).join('').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/@@M(\d+)@@/g,(_,i)=>maths[i]||'');
 }
 function inlineMathCss() {
+  if (process.platform === 'browser') return require('katex-inline-css');
   const root=path.dirname(require.resolve('katex/package.json'));
   return fs.readFileSync(path.join(root,'dist','katex.min.css'),'utf8').replace(/url\(([^)]+)\)/g,(_all,url)=>{
     const relative=url.replace(/["']/g,'');if(!relative.startsWith('fonts/'))return 'url()';
@@ -41,6 +42,12 @@ function sourceText(data,item) {
 }
 function buildMarkdown(data,options,{sourceImage=()=>[]}={}) {
   const s=selectContent(data,options),o=s.options,lines=[`# ${s.course.name} · 学习笔记`, '',`导出日期：${new Date().toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai'})} · 拾题 ${data.version}`, ''];
+  if(o.scope==='course'&&o.includePersonal)for(const n of data.assistant?.notes||[]){
+ if(n.courseId!==s.course.id)continue;
+ lines.push('## '+n.title,'',n.content,'');
+ if(n.source)lines.push('来源 · '+n.source.title+(n.source.kind==='video'?' '+n.source.url+'&t='+Math.floor(n.source.position):'')+require('./course-library.cjs').referenceText(n.source),'');
+ if(o.includeHistory)for(const r of n.revisions||[])lines.push('### 历史版本 '+r.version,r.content,'');
+ }
   for(const c of s.chapters) {
     lines.push(`## ${c.name}`,'');
     if(o.scope!=='exercise'&&o.scope!=='review') {
@@ -112,6 +119,7 @@ async function exportLearning({data,root,options,destination,BrowserWindow}) {
   }
   const html=renderDocument(markdown,{title:data.courses.find(c=>c.id===options.courseId)?.name,pageSize:options.pageSize});
   if(format==='html'){fs.writeFileSync(destination,html,'utf8');return {path:destination,format};}
+  if(process.platform==='browser') return BrowserWindow.printDocument(html,destination);
   const tempDir=path.join(root,'export-temp');fs.mkdirSync(tempDir,{recursive:true});const tempFile=path.join(tempDir,`export-${Date.now()}.html`);fs.writeFileSync(tempFile,html,'utf8');
   const window=new BrowserWindow({show:false,width:900,height:1000,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}});
   try {

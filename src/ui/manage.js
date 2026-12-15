@@ -1,7 +1,7 @@
 (() => {
   const dialog=document.querySelector('#manage-dialog'),body=dialog.querySelector('.manage-body');
   let pending=null;
-  const labels={material:'课件',exercise:'题目',knowledge:'笔记',chapter:'章节',group:'分组'};
+  const labels={course:'课程',document:'文字资料',note:'课程笔记',material:'课件',exercise:'题目',knowledge:'笔记',chapter:'章节',group:'分组'};
   const actions={
     'regenerate-material':{channel:'regenerate-material',kind:'material',label:'重新整理全部内容',description:'按已校对的内容范围重新调用 AI，更新题目与知识笔记。保留个人笔记、作答、追问、复习记录和修改前版本；已删除条目不自动恢复。AI 未返回的旧条目会保留。'},
     'regenerate-material-notes':{channel:'regenerate-material',kind:'material',label:'重新整理课件笔记',description:'仅重新调用 AI 整理知识笔记，保留旧版本和例题。'},
@@ -18,7 +18,7 @@
   }
   function close(){dialog.close();pending=null;}
   function trash(){
-    const entries=(state.library.trash||[]).filter(t=>t.courseId===state.course).slice().reverse();
+    const entries=(state.library.trash||[]).slice().reverse();
     open('回收站',`<p class="muted">删除内容和关联学习记录保存在本机，可随时恢复。课件原文件保留，回收站不自动清空。</p><div class="trash-list">${entries.map(t=>`<article class="trash-item"><div><strong>${inlineMath(t.title)}</strong><p>${escapeHtml(labels[t.kind]||'内容')} · ${new Date(t.at).toLocaleString('zh-CN')} · ${t.counts.exercises} 题 / ${t.counts.knowledge} 条笔记</p></div><button class="button small" data-action="restore-trash" data-id="${t.id}" ${busyAttr()}>恢复</button></article>`).join('')||'<p>回收站为空。</p>'}</div>`,null);
   }
   document.addEventListener('click',async event=>{
@@ -30,9 +30,9 @@
       if(action==='open-trash'){trash();return;}
       if(state.busy)throw Error('请先等待当前任务完成，或取消后再操作。');
       if(action==='delete-content'){
-        await flushNotes();await window.features?.flushDrafts();
+        await window.flushPendingNotes();
         const p=await api['delete-preview'](button.dataset.kind,button.dataset.id);
-        const counts=`${p.counts.materials} 份课件、${p.counts.chapters} 个章节、${p.counts.exercises} 道题、${p.counts.knowledge} 条笔记、${p.counts.similarGroups} 个相关分组`;
+        const counts=`${p.counts.materials} 份课件、${p.counts.chapters} 个章节、${p.counts.exercises} 道题、${p.counts.knowledge} 条笔记、${p.counts.similarGroups} 个相关分组、${p.counts.notes||0} 份课程笔记、${p.counts.documents||0} 份文字资料`;
         open(`删除${p.label}`,`<p class="manage-target">${inlineMath(p.title)}</p><p>将移入回收站：${counts}。关联的作答、笔记与复习记录一起保留，可从左下角“回收站”恢复。</p>${p.kind==='material'?'<p>你电脑中的原始课件不会删除。</p>':''}`,{kind:'delete',type:p.kind,id:p.id});
         dialog.querySelector('[data-action="manage-apply"]').textContent='移入回收站';return;
       }
@@ -45,15 +45,15 @@
         dialog.querySelector('[data-action="manage-apply"]').textContent='开始重新整理';return;
       }
       if(action==='restore-trash'){
-        await flushNotes();await window.features?.flushDrafts();
+        await window.flushPendingNotes();
         const updated=await api['trash-restore'](button.dataset.id);state.library=updated;state.queueReport=null;render();trash();toast('已恢复内容和学习记录。');return;
       }
       if(action==='manage-apply'&&pending){
         const op=pending;button.disabled=true;
         try{
-          await flushNotes();await window.features?.flushDrafts();
+          await window.flushPendingNotes();
           if(op.kind==='delete'){
-            const result=await api['delete-item'](op.type,op.id);state.library=result.library;state.queueReport=null;
+            const result=await api['delete-item'](op.type,op.id);state.library=result.library;state.queueReport=null;if(!course())state.course=state.library.courses[0].id;if(['course','note'].includes(op.type))window.Assistant?.resetNote();
             close();if(document.querySelector('#feature-dialog').open)document.querySelector('#feature-dialog').close();
             render();toast('已移入回收站，可从左下角恢复。');
           }else{

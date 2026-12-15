@@ -1,0 +1,71 @@
+#assistant-dialog:has(#course-add-form) {
+  max-width:790px;width:calc(100% - 30px);max-height:94dvh;
+  padding:0;overflow:hidden;background:#f8f7ef;color:#222820;border:none;
+  border-top:3px solid #dd8a21;border-radius:0;
+}
+#course-add-form {
+  --gutter:clamp(16px,3vw,32px);
+  display:flex;flex-direction:column;max-height:calc(94dvh - 4px);
+}
+#course-add-form header,#course-add-form footer {
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:19px var(--gutter);flex:none;
+}
+#course-add-form header {border-bottom:1px solid #d2d2c6;align-items:flex-end}
+#course-add-form h2 {font-size:26px;font-weight:750;line-height:1.25;margin:5px 0 0;letter-spacing:.02em}
+#course-add-form header>span {font-size:12px;color:#6c7167}
+.course-kicker {font:600 10px Arial;letter-spacing:.12em;color:#595e52}
+.course-kicker:before {content:'';display:inline-block;width:6px;height:6px;background:#dd8a21;margin-right:8px}
+.subject-list {padding:0 var(--gutter) 19px;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.subject-list fieldset {min-width:0;margin:16px 0 0;padding:0;border:0}
+.subject-list legend {padding:0;margin-bottom:8px;font-size:13px;line-height:18px;font-weight:650}
+.subject-list legend b {font:600 10px Arial;color:#966022;margin-right:7px}
+.subject-grid {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.course-option {position:relative;display:flex;min-width:0;cursor:pointer}
+.course-option input {position:absolute;top:50%;left:50%;height:1px;width:1px;opacity:0}
+.course-option span {
+  display:flex;align-items:center;justify-content:center;width:100%;font-size:13px;min-height:40px;
+  line-height:1.25;text-align:center;padding:5px 2px;gap:4px;background:#f2f1e8;
+  border:1px solid #d7d6c9;transition:background-color .18s,color .18s,border-color .18s;
+}
+.course-option:hover input:enabled + span {border-color:#8b8e7d;background:#eae9de}
+.course-option input:focus-visible + span {outline:2px solid #c37b1b;outline-offset:2px}
+#course-add-form .course-option input:checked + span {
+  background:#252e26;color:#fffdf5;border-color:#252e26;box-shadow:inset 0 -3px #e19323;
+}
+.course-option input:disabled + span {color:#777c70;background:transparent;border-style:dashed;cursor:default}
+.course-option small {font-size:12px}
+.custom-course {display:flex;align-items:center;gap:12px;margin-top:20px}
+.custom-course .course-option {flex:none;width:calc((100% - 30px)/6)}
+.custom-course .course-option span {background:transparent;border-color:#969988}
+#course-add-form .custom-course input[type=text],#course-add-form select {
+  height:40px;border-radius:0;border:1px solid #c7c9bb;padding:0 10px;
+  font:inherit;color:inherit;background:#fffef9;min-width:0;
+}
+#course-add-form .custom-course input[type=text] {flex:1;font-size:14px}
+#course-add-form .custom-course input[hidden] {display:none}
+#course-add-form footer {border-top:1px solid #d2d2c6;background:#f0efe5;flex-wrap:wrap}
+#course-add-form .actions {margin:0 0 0 auto}
+#course-add-form .actions .button {font-size:13px;border-radius:0;min-height:38px;padding:7px 23px}
+#course-add-form .button.primary {background:#222920;color:#fffdf5;border-color:#222920}
+#course-add-form .button.primary:disabled {opacity:.45}
+#course-add-form .button.primary:hover:enabled {background:#435042}
+.course-mode {display:flex;align-items:center;gap:12px;font-size:13px}
+#course-add-form select {height:38px}
+.course-error:not(:empty) {padding:0 var(--gutter) 12px;color:#9d4528;background:#f0efe5;font-size:13px}
+@media(max-width:750px){
+  .subject-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .custom-course .course-option {width:calc((100% - 12px)/3)}
+  .course-option span {font-size:12px;min-height:35px}
+  #course-add-form header,#course-add-form footer {padding-block:13px}
+  #course-add-form h2 {font-size:22px}
+}
+@media(max-width:480px){
+  #course-add-form footer {gap:8px}
+  .course-mode {width:100%;justify-content:space-between}
+  #course-add-form .actions {width:100%}
+  #course-add-form .actions button {flex:1}
+  #course-add-form .subject-list {padding-bottom:12px}
+  .subject-list fieldset {margin-top:12px}
+  .custom-course {margin-top:14px}
+}

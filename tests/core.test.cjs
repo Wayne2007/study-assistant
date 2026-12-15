@@ -40,7 +40,7 @@ test('Batches overlap without dropping or duplicating the trailing range',()=>{
 test('Library survives restart and preserves notes, mastery, exclusions and backup',t=>{
   const root=temp(t),store=new Store(root);store.data.materials.push({id:'m1',courseId:'linear'});store.addResults('m1',[aiExercise(),aiExercise({title:'基础题',problem:'计算 $1+1$。',difficulty:'简单'})]);
   const e=store.data.exercises[0];store.patchExercise(e.id,{notes:'参数不能随便除。',mastery:'review'});
-  const reload=new Store(root);assert.equal(reload.data.exercises[0].notes,'参数不能随便除。');assert.equal(reload.data.exercises[0].mastery,'review');assert.equal(reload.data.exercises[1].included,true);assert.ok(fs.existsSync(path.join(root,'library.json.bak')));
+  const reload=new Store(root);assert.equal(reload.data.exercises[0].notes,'参数不能随便除。');assert.equal(reload.data.exercises[0].mastery,'review');assert.equal(reload.data.exercises[1].included,true);assert.equal(fs.readFileSync(path.join(root,'library.sqlite')).subarray(0,15).toString(),'SQLite format 3');
 });
 test('Rerun deduplicates overlapping results and preserves personal changes',t=>{
   const store=new Store(temp(t));store.data.materials.push({id:'m',courseId:'linear'});assert.equal(store.addResults('m',[aiExercise()]),1);const e=store.data.exercises[0];store.patchExercise(e.id,{included:false,notes:'自己的理解'});assert.equal(store.addResults('m',[aiExercise()]),0);assert.equal(e.included,false);assert.equal(e.notes,'自己的理解');

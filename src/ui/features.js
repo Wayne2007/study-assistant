@@ -135,7 +135,7 @@
       if(action==='group-similar'&&ensureAI())await runTask(async()=>{state.library=await api['group-similar'](state.course,state.chapter);toast('已比较核心方法与条件变化。');});
       if(action==='group-representative'){state.library=await api['group-representative'](button.dataset.gid,button.dataset.id);render();toast('其他变式已移至未收录，可以恢复。');}
       if(action==='group-undo'){state.library=await api['group-undo'](button.dataset.id);render();}
-      if(action==='export-open'){await flushNotes();await flushDrafts();openExport();}
+      if(action==='export-open'){await window.flushPendingNotes();openExport();}
     } catch(error){toast(error.message,true);}
   });
   document.addEventListener('submit',async event=>{

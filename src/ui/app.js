@@ -55,43 +55,50 @@ function sidebar() {
 function render() {
   if (!state.library) return;
   const motionMeta={page:state.page,course:state.course,plannerTab:window.Assistant?.currentPlannerTab()};
+  window.Terminal?.beforeRender(motionMeta);
   window.StudyMotion?.beforeRender(motionMeta);
   if(state.chapter!=='all'&&!chapterItems().some(c=>c.id===state.chapter))state.chapter='all';
   if(['library','review'].includes(state.page)&&state.chapter!=='all'&&!sidebarChapters().some(c=>c.id===state.chapter))state.chapter='all';
-  const pageName = ({home:'工具首页',planner:'规划顾问',notes:'课程笔记',extension:'浏览器扩展',library:'我的例题集',materials:'课件资料',knowledge:'课件知识点',groups:'相似与变式',methods:'章节方法',review:'自主复习',settings:'AI 与设置'})[state.page]||'学习助手';
-  $('#app').innerHTML = `<div class="shell">${sidebar()}<div class="content-shell"><header class="topbar"><div class="breadcrumb">学习笔记 <span>/</span> ${escapeHtml(course().name)} <span>/</span> <b>${pageName}</b></div><div class="top-actions"><select id="course-select" class="course-select" aria-label="选择课程">${state.library.courses.map(c => `<option value="${c.id}" ${state.course === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select><button class="button primary" data-action="import" ${busyAttr()}>${icon('plus')}导入课件</button></div></header><div id="usage-region"></div><div class="main-viewport"><main id="main" class="main" tabindex="-1">${pageContent()}</main></div><div id="job-region"></div></div></div>`;
-  const actions=document.querySelector('.top-actions');
-  if(window.features&&actions)actions.insertAdjacentHTML('afterbegin','<button class="button" data-action="export-open">导出</button>');
+  const pageName = ({home:'最近打开',room:'课程资料',shelf:'收藏与收集箱',planner:'规划顾问',notes:'课程笔记',extension:'浏览器扩展',library:'我的例题集',materials:'课件资料',knowledge:'课件知识点',groups:'相似与变式',methods:'章节方法',review:'自主复习',settings:'AI 与设置'})[state.page]||'学习助手';
+  if(window.Terminal)Terminal.paint($('#app'));
+  else $('#app').innerHTML = `<div class="shell">${sidebar()}<div class="content-shell"><header class="topbar"><div class="breadcrumb">${escapeHtml(course().name)} <span>/</span> <b>${pageName}</b></div><div class="top-actions"><select id="course-select" class="course-select" aria-label="选择课程">${state.library.courses.map(c => `<option value="${c.id}" ${state.course === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select><button class="button primary" data-action="import" ${busyAttr()}>${icon('plus')}导入课件</button></div></header><div id="usage-region"></div><div class="main-viewport"><main id="main" class="main" tabindex="-1">${pageContent()}</main></div><div id="job-region"></div></div></div>`;
+  const actions=window.Terminal?null:document.querySelector('.top-actions');
+  if(window.StudyDesk&&actions)actions.insertAdjacentHTML('afterbegin',StudyDesk.searchButton());if(window.features&&actions)actions.insertAdjacentHTML('afterbegin','<button class="button" data-action="export-open">导出</button>');
   renderJob();
   renderUsage();
   window.NotebookReader?.mount();
+  if(window.CourseRoom){const kind=state.page==='notes'?'note':state.page==='library'?'exercise':null;const id=kind==='note'?$('#related-items')?.dataset.id:state.exercise;if(kind&&id)CourseRoom.related(kind,id)}
   if ((state.page === 'library' || state.page === 'review') && state.exercise && state.tab === 'source') loadSource();
   window.StudyMotion?.rendered(motionMeta);
+  window.Terminal?.mounted(motionMeta);
 }
 function pageContent() {
+  if(state.page==='room')return CourseRoom.page();if(state.page==='shelf')return CourseRoom.shelf();
   if(window.Assistant&&['home','planner','notes','extension'].includes(state.page))return window.Assistant.page(state.page);
-  if (state.page === 'settings') return settingsPage()+(window.Assistant?.backupHtml()||'');
+  if (state.page === 'settings') return (window.Terminal&&!state.settings.profiles?.length?'':window.StudyDesk?.profiles()||'')+settingsPage()+(window.Assistant?.backupHtml()||'');
   if (state.page === 'materials') return materialsPage();
   if (state.page === 'methods') return methodsPage();
   if (['knowledge','groups'].includes(state.page)) return window.features?.page(state.page)||'';
   return libraryPage();
 }
 function heading(eyebrow, title, description, note = '') {
-  return `<div class="page-heading"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p class="page-description">${description}</p></div>${note ? `<div class="hand-note">${note}</div>` : ''}</div>`;
+  return `<div class="page-heading"><div>${window.Terminal?'<div class="eyebrow">'+escapeHtml(eyebrow)+'</div>':''}<h1>${title}</h1><p class="page-description">${description}</p></div></div>`;
 }
 function libraryPage() {
   const items = exerciseItems();
   if (!items.some(e => e.id === state.exercise)) state.exercise = items[0]?.id || null;
   const total = courseExerciseItems().length,label=state.filter==='excluded'?'暂停复习':state.filter==='review'?'待复习':state.filter==='all'?'全部':'参与复习';
   const ch = chapterItems().find(c => c.id === state.chapter);
-  return heading('MY NOTEBOOK', state.page === 'review' ? '再想一遍，会更清楚' : ch ? inlineMath(ch.name) : '我的例题集', `${label} ${total} 道例题 · ${sidebarChapters().length} 个章节 · 让每一步都有来由`, '不只记答案，也记下为什么。') +
+  if (window.Terminal && !state.library.exercises.some(e=>e.courseId===state.course)) return emptyState();
+  return heading('MY NOTEBOOK', state.page === 'review' ? '自主复习' : ch ? inlineMath(ch.name) : '我的例题集', `${label} ${total} 道例题 · ${sidebarChapters().length} 个章节`, '不只记答案，也记下为什么。') +
     `<div class="filters"><button data-action="filter" data-filter="all" class="filter-button ${state.filter === 'all' ? 'active' : ''}">全部题目</button><button data-action="filter" data-filter="included" class="filter-button ${state.filter === 'included' ? 'active' : ''}">参与复习</button><button data-action="filter" data-filter="review" class="filter-button ${state.filter === 'review' ? 'active' : ''}">待复习</button><button data-action="filter" data-filter="excluded" class="filter-button ${state.filter === 'excluded' ? 'active' : ''}">暂停复习</button><div class="difficulty-range"><label>难度从 <select id="difficulty-min" aria-label="最低难度">${Array.from({length:10},(_,i)=>`<option value="${i+1}" ${state.difficultyMin===i+1?'selected':''}>${i+1}</option>`).join('')}</select></label><label>到 <select id="difficulty-max" aria-label="最高难度">${Array.from({length:10},(_,i)=>`<option value="${i+1}" ${state.difficultyMax===i+1?'selected':''}>${i+1}</option>`).join('')}</select></label><span>级</span></div><div class="search-wrap">${icon('search')}<input id="search" aria-label="搜索题目、知识点和笔记" placeholder="搜索题目、知识点、笔记" value="${escapeHtml(state.query)}"></div></div>` +
     (items.length && window.NotebookReader?.enabled() ? window.NotebookReader.html(items) : items.length ? `<div class="exercise-workspace"><section aria-label="例题列表"><div class="list-topline"><span>${state.filter === 'excluded' ? '暂停复习的题，可随时恢复' : '可将题目拖到左侧章节'}</span><span>${items.length} 道</span></div>${items.map((e,i) => `<button draggable="true" data-drag-exercise="${e.id}" class="exercise-card ${state.exercise === e.id ? 'selected' : ''}" data-action="select" data-id="${e.id}" ${state.exercise === e.id ? 'aria-pressed="true"' : 'aria-pressed="false"'}><span class="card-number">EXAMPLE ${String(i+1).padStart(2,'0')}${e.demo ? ' / 演示' : ''}</span><span class="card-title">${inlineMath(e.title)}</span><div class="card-tags">${e.tags.slice(0,2).map(escapeHtml).join(' · ')}</div><div class="card-bottom">${badge(e)}<span>${({new:'尚未学习',review:'待复习',mastered:'已掌握'})[e.mastery]}</span></div></button>`).join('')}</section><article id="exercise-paper" class="paper study-paper">${exercisePaper(selectedExercise())}</article></div>` : emptyState());
 }
 function emptyState() {
   const hasData = state.library.exercises.some(e => e.courseId === state.course);
   if (hasData) return `<div class="empty"><h2>这里暂时没有题目</h2><p>试着切换章节、筛选条件或清空搜索词。</p><button class="button" data-action="reset-filter">查看全部题目</button></div>`;
-  return `<div class="empty"><div class="notebook-mark"><span>∫</span></div><h2>从老师的一份课件开始</h2><p>收录课件里的所有题目，按难度安排复习，<br>再把它们整理成属于你的解题方法。</p><div class="empty-actions"><button class="button primary" data-action="import" ${busyAttr()}>${icon('plus')}导入 PPT / PPTX / PPTM / PDF</button><button class="button" data-action="open-guide">查看使用指南</button></div><p style="margin-top:20px;font-size:11px">首次使用可先配置 AI，导入课件后再开始整理。</p></div>`;
+  if (window.Terminal) return '<div class="empty"><h2>这门课还没有例题</h2><p>在「课件资料」整理课件后，提取的例题会显示在这里。</p></div>';
+  return `<div class="empty"><h2>这门课还没有例题</h2><p>导入课件后，可从原页提取例题。</p><div class="empty-actions"><button class="button primary" data-action="import" ${busyAttr()}>${icon('plus')}导入 ${window.studyBrowser?'':'PPT / '}PPTX / PPTM / PDF</button><button class="button" data-action="open-guide">查看使用指南</button></div><p style="margin-top:20px;font-size:11px">首次使用可先配置 AI，导入课件后再开始整理。</p></div>`;
 }
 function exercisePaper(e) {
   if (!e) return '';
@@ -101,7 +108,7 @@ function exercisePaper(e) {
   const tabs = [['problem','题目与提示'],['practice','独立作答'],['solution','思路与推导'],['source','原课件'],['notes','笔记与追问'],['edit','校对编辑'],['verify','计算复核']];
   return `<div class="paper-header"><div class="paper-meta">${badge(e)}<span>${inlineMath(chapter?.name || '')}</span>${e.demo ? '<span class="badge hard">内置演示</span>' : ''}</div><h2 class="paper-title">${inlineMath(e.title)}</h2><p class="paper-source">${material ? `${escapeHtml(material.name)} · 第 ${e.sourcePages.join('、')} 页` : '手动整理 · 暂无课件来源'}</p></div>
   <div class="paper-toolbar"><select id="mastery-select" aria-label="掌握状态"><option value="new" ${e.mastery === 'new' ? 'selected' : ''}>尚未学习</option><option value="review" ${e.mastery === 'review' ? 'selected' : ''}>标记待复习</option><option value="mastered" ${e.mastery === 'mastered' ? 'selected' : ''}>已经掌握</option></select><div class="content-tools"><button class="button small" data-action="regenerate-exercise" data-id="${e.id}" ${busyAttr()}>重新整理</button><button class="button text small danger" data-action="delete-content" data-kind="exercise" data-id="${e.id}" ${busyAttr()}>删除</button><button class="button text small" data-action="toggle-included">${e.included ? '暂停复习此题' : '恢复参与复习'}</button><select id="chapter-move" aria-label="调整所属章节">${state.library.chapters.filter(c => c.courseId === e.courseId&&!c.archived).map(c => `<option value="${c.id}" ${c.id === e.chapterId ? 'selected' : ''}>${escapeHtml(c.name)}${c.demo ? ' · 演示' : ''}</option>`).join('')}</select></div></div>${window.features?.feedbackHtml(e)||''}
-  <div class="tabs" role="tablist" aria-label="例题内容">${tabs.map(([key,label]) => `<button id="tab-${key}" role="tab" aria-selected="${state.tab === key}" aria-controls="paper-body" class="tab ${state.tab === key ? 'active' : ''}" data-action="tab" data-tab="${key}">${label}</button>`).join('')}</div><section class="paper-body" id="paper-body" role="tabpanel" aria-labelledby="tab-${state.tab}">${paperBody(e)}</section>`;
+  <div class="tabs" role="tablist" aria-label="例题内容">${tabs.map(([key,label]) => `<button id="tab-${key}" role="tab" aria-selected="${state.tab === key}" aria-controls="paper-body" class="tab ${state.tab === key ? 'active' : ''}" data-action="tab" data-tab="${key}">${label}</button>`).join('')}</div><section class="paper-body" id="paper-body" role="tabpanel" aria-labelledby="tab-${state.tab}">${paperBody(e)}<div id="related-items"></div></section>`;
 }
 function paperBody(e) {
   if(['edit','verify','practice'].includes(state.tab))return window.features?.body(e,state.tab)||'';
@@ -120,22 +127,123 @@ function materialNotices(m) {
 }
 function materialsPage() {
   const materials = state.library.materials.filter(m => m.courseId === state.course);
+  const documents = state.library.assistant.documents.filter(d => d.courseId === state.course);
   const pending = materials.filter(m => !m.contentMap?.fullDone).length;
   const statuses = {imported:'待 AI 整理',analyzing:'处理中',partial:'部分完成，可继续',error:'处理失败，可重试',ready:'已整理'};
-  return heading('COURSE MATERIALS','课件资料','原课件留在本机，题目与讲解始终可以追溯。') + `<div class="queue-toolbar"><p class="info-line">导入仅做本地读取与原页预览。开始整理后，所需课件文字${state.settings.vision ? '和图片' : ''}才会发送至你配置的服务。<br>软件不设置输出 token 上限；多份课件依次处理，单份失败会记录原因并继续。</p><button class="button primary" data-action="analyze-all" ${busyAttr()} ${!pending ? 'disabled' : ''}>整理全部待处理（${pending} 份）</button></div>${queueReportHtml()}` +
-    (materials.length ? `<div class="materials-grid">${materials.map(m => `<article class="material"><div class="material-heading"><div class="material-icon">${icon('file')}</div><div><h3>${escapeHtml(m.name)}</h3><small>${m.slides.length} 页${m.type==='pdf'?' · PDF 原页识别':''}${m.convertedFrom==='ppt'?' · 旧版 PPT 已转换':''} · ${new Date(m.importedAt).toLocaleDateString('zh-CN')}</small></div></div><div class="material-info"><span class="badge">${statuses[m.status] || m.status}</span>　已收录 ${state.library.exercises.filter(e => e.materialId === m.id && e.included).length} 题<br>原页预览 ${m.slides.filter(s => s.preview).length} / ${m.slides.length} 页${m.contentMap?.units?` · 完成 ${m.contentMap.units.filter(u=>u.done).length}/${m.contentMap.units.length} 个内容单元`:''}</div>${m.previewWarning ? `<p class="material-warning">${escapeHtml(m.previewWarning)}</p>` : ''}${m.lastError ? `<p class="material-warning">${escapeHtml(m.lastError)}</p>` : ''}${materialNotices(m).length?`<p class="material-warning" role="status">整理提醒：${materialNotices(m).map(escapeHtml).join('；')}</p>`:''}<div class="material-actions"><button class="button primary small" data-action="${m.contentMap?.fullDone?'regenerate-material':'analyze'}" data-id="${m.id}" ${busyAttr()}>${m.contentMap?.fullDone ? '重新整理全部' : m.contentMap?.units.some(u=>u.done)?'继续整题整理':'识别整题与笔记'}</button><button class="button small" data-action="content-map" data-id="${m.id}" ${busyAttr()}>校对内容范围</button><button class="button small" data-action="${m.contentMap?.notesDone?'regenerate-material-notes':'notes-material'}" data-id="${m.id}" ${busyAttr()}>${m.contentMap?.notesDone?'重新整理笔记':'整理知识笔记'}</button>${!m.contentMap?.fullDone&&m.contentMap?.units.some(u=>u.done)?`<button class="button small" data-action="regenerate-material" data-id="${m.id}" ${busyAttr()}>重新整理全部</button>`:''}<button class="button small text danger" data-action="delete-content" data-kind="material" data-id="${m.id}" ${busyAttr()}>删除课件</button><button class="button small" data-action="material-source" data-id="${m.id}">查看原页</button>${m.type==='pdf'||m.slides.some(s => !s.preview) ? `<button class="button text small" data-action="render-material" data-id="${m.id}" ${busyAttr()}>重新生成预览</button>` : ''}</div></article>`).join('')}</div>` : `<div class="empty"><div class="notebook-mark"><span>π</span></div><h2>老师的课件，从这里整理</h2><p>支持 PPT、PPTX、PPTM 和 PDF，旧版 PPT 会在本机自动转换；先识别整题和知识点范围，再整理讲解与章节笔记。</p><button class="button primary" data-action="import" ${busyAttr()}>${icon('plus')}选择课件</button></div>`);
+  const terminal = !!window.Terminal;
+  const head = terminal ? '' : heading('COURSE MATERIALS','课件资料','原课件留在本机，题目与讲解始终可以追溯。');
+  const queue = terminal
+    ? `<div class="queue-toolbar compact">${pending > 1 ? `<button class="button small" data-action="analyze-all" ${busyAttr()}>批量识别整题与笔记（${pending} 份）</button>` : ''}</div>${queueReportHtml()}`
+    : `<div class="queue-toolbar"><p class="info-line">导入仅做本地读取与原页预览。开始整理后，所需课件文字${state.settings.vision ? '和图片' : ''}才会发送至你配置的服务。<br>软件不设置输出 token 上限；多份课件依次处理，单份失败会记录原因并继续。</p><button class="button primary" data-action="analyze-all" ${busyAttr()} ${!pending ? 'disabled' : ''}>批量识别整题与笔记（${pending} 份）</button></div>${queueReportHtml()}`;
+  if (terminal) {
+    const materialRows = materials.map(m => {
+      const fullDone = m.contentMap?.fullDone;
+      const units = m.contentMap?.units;
+      const unitsDone = units ? units.filter(u => u.done).length : 0;
+      const someDone = units?.some(u => u.done);
+      const notesDone = m.contentMap?.notesDone;
+      const exercises = state.library.exercises.filter(e => e.materialId === m.id && e.included).length;
+      const previews = m.slides.filter(s => s.preview).length;
+      const extraRegenerate = !fullDone && someDone
+        ? `<button type="button" class="button small" data-action="regenerate-material" data-id="${m.id}" ${busyAttr()}>重新整理全部</button>`
+        : '';
+      const renderPreview = m.type === 'pdf' || (!window.studyBrowser && m.slides.some(s => !s.preview))
+        ? `<button type="button" class="button small" data-action="render-material" data-id="${m.id}" ${busyAttr()}>重新生成预览</button>`
+        : '';
+      return `<article class="material material-row">
+        <button type="button" class="material-open" data-action="material-source" data-id="${m.id}" title="${escapeHtml(m.name)}">${icon('file')}<span>${escapeHtml(m.name)}</span></button>
+        <button type="button" class="button small material-summarize" data-room="summarize" data-key="material:${m.id}">智能整理</button>
+        <details class="material-more">
+          <summary class="button small" aria-controls="more-${m.id}">更多</summary>
+        </details>
+          <div class="material-more-panel" id="more-${m.id}">
+            <button type="button" class="button small" data-action="${fullDone ? 'regenerate-material' : 'analyze'}" data-id="${m.id}" ${busyAttr()}>${fullDone ? '重新整理全部' : someDone ? '继续整题整理' : '识别整题与笔记'}</button>
+            <button type="button" class="button small" data-action="content-map" data-id="${m.id}" ${busyAttr()}>校对内容范围</button>
+            <button type="button" class="button small" data-action="${notesDone ? 'regenerate-material-notes' : 'notes-material'}" data-id="${m.id}" ${busyAttr()}>${notesDone ? '重新整理笔记' : '整理知识笔记'}</button>
+            ${extraRegenerate}${renderPreview}
+            <button type="button" class="button small text danger" data-action="delete-content" data-kind="material" data-id="${m.id}" ${busyAttr()}>删除课件</button>
+          </div>
+        <div class="material-info-block">
+          <div class="material-meta">
+            <span class="badge">${escapeHtml(statuses[m.status] || m.status)}</span>
+            <span>${m.slides.length} 页${m.type === 'pdf' ? ' · PDF 原页识别' : ''}${m.convertedFrom === 'ppt' ? ' · 旧版 PPT 已转换' : ''}</span>
+            ${exercises ? `<span>已收录 ${exercises} 题</span>` : ''}
+            ${previews !== m.slides.length ? `<span>原页预览 ${previews} / ${m.slides.length} 页</span>` : ''}
+            ${units ? `<span>完成 ${unitsDone}/${units.length} 个内容单元</span>` : ''}
+            <span>${new Date(m.importedAt).toLocaleDateString('zh-CN')}</span>
+          </div>
+          ${m.previewWarning ? `<p class="material-warning">${escapeHtml(m.previewWarning)}</p>` : ''}
+          ${m.lastError ? `<p class="material-warning">${escapeHtml(m.lastError)}</p>` : ''}
+          ${materialNotices(m).length ? `<p class="material-warning" role="status">整理提醒：${materialNotices(m).map(escapeHtml).join('；')}</p>` : ''}
+        </div>
+      </article>`;
+    }).join('');
+    const documentRows = documents.map(d => {
+      const title = d.title || d.name || '未命名文档';
+      return `<article class="material material-row material-row-doc">
+        <button type="button" class="material-open" data-desk="open" data-kind="document" data-id="${escapeHtml(d.id)}" title="${escapeHtml(title)}">${icon('file')}<span>${escapeHtml(title)}</span></button>
+        <button type="button" class="button small material-summarize" data-room="summarize" data-key="document:${escapeHtml(d.id)}">智能整理</button>
+        <div class="material-info-block">
+          <div class="material-meta"><span class="badge">文档</span></div>
+        </div>
+      </article>`;
+    }).join('');
+    const list = materials.length || documents.length
+      ? `<section class="material-list" aria-label="课件与文档">${materialRows}${documentRows}</section>`
+      : '<p class="material-empty-note">还没有课件或文档，点上方「导入资料」添加，或直接拖入文件。</p>';
+    return head + queue + list;
+  }
+  const empty = terminal
+    ? `<div class="empty material-empty"><h2>还没有课件或文档</h2><p>用上方「导入资料」添加课件、文档或视频转写。</p></div>`
+    : `<div class="empty"><div class="notebook-mark"><span>π</span></div><h2>老师的课件，从这里整理</h2><p>${window.studyBrowser?'支持 PDF、PPTX 和 PPTM。需要完整原页时，请先另存为 PDF。':'支持 PPT、PPTX、PPTM 和 PDF。旧版 PPT 会在本机自动转换。'}先识别整题和知识点范围，再整理讲解与章节笔记。</p><button class="button primary" data-action="import" ${busyAttr()}>${icon('plus')}选择课件</button></div>`;
+  const docs = documents.length ? `<section class="doc-list"><div class="section-line"><h2>文档 <small>${documents.length}</small></h2></div>${documents.map(d => `<div class="shelf-row doc-row"><button type="button" class="file-row" data-desk="open" data-kind="document" data-id="${escapeHtml(d.id)}">${icon('file')}<span>${escapeHtml(d.title || d.name || '未命名文档')}</span><small>${escapeHtml(course().name)}</small><small>文档</small></button><button type="button" class="button small" data-room="summarize" data-key="document:${escapeHtml(d.id)}">智能整理</button></div>`).join('')}</section>` : '';
+  return head + queue +
+    (materials.length ? `<div class="materials-grid">${materials.map(m => `<article class="material"><div class="material-heading"><div class="material-icon">${icon('file')}</div><div><h3>${escapeHtml(m.name)}</h3><small>${m.slides.length} 页${m.type==='pdf'?' · PDF 原页识别':''}${m.convertedFrom==='ppt'?' · 旧版 PPT 已转换':''} · ${new Date(m.importedAt).toLocaleDateString('zh-CN')}</small></div></div><div class="material-info"><span class="badge">${statuses[m.status] || m.status}</span>　已收录 ${state.library.exercises.filter(e => e.materialId === m.id && e.included).length} 题<br>原页预览 ${m.slides.filter(s => s.preview).length} / ${m.slides.length} 页${m.contentMap?.units?` · 完成 ${m.contentMap.units.filter(u=>u.done).length}/${m.contentMap.units.length} 个内容单元`:''}</div>${m.previewWarning ? `<p class="material-warning">${escapeHtml(m.previewWarning)}</p>` : ''}${m.lastError ? `<p class="material-warning">${escapeHtml(m.lastError)}</p>` : ''}${materialNotices(m).length?`<p class="material-warning" role="status">整理提醒：${materialNotices(m).map(escapeHtml).join('；')}</p>`:''}
+<div class="material-actions"><button class="button primary small" data-action="${m.contentMap?.fullDone?'regenerate-material':'analyze'}" data-id="${m.id}" ${busyAttr()}>${m.contentMap?.fullDone ? '重新整理全部' : m.contentMap?.units.some(u=>u.done)?'继续整题整理':'识别整题与笔记'}</button><button class="button small" data-room="summarize" data-key="material:${m.id}">智能整理</button><button class="button small" data-action="content-map" data-id="${m.id}" ${busyAttr()}>校对内容范围</button><button class="button small" data-action="${m.contentMap?.notesDone?'regenerate-material-notes':'notes-material'}" data-id="${m.id}" ${busyAttr()}>${m.contentMap?.notesDone?'重新整理笔记':'整理知识笔记'}</button>${!m.contentMap?.fullDone&&m.contentMap?.units.some(u=>u.done)?`<button class="button small" data-action="regenerate-material" data-id="${m.id}" ${busyAttr()}>重新整理全部</button>`:''}<button class="button small text danger" data-action="delete-content" data-kind="material" data-id="${m.id}" ${busyAttr()}>删除课件</button><button class="button small" data-action="material-source" data-id="${m.id}">查看原页</button>${m.type==='pdf'||(!window.studyBrowser && m.slides.some(s => !s.preview)) ? `<button class="button text small" data-action="render-material" data-id="${m.id}" ${busyAttr()}>重新生成预览</button>` : ''}</div></article>`).join('')}</div>` : '') + docs + (materials.length || documents.length ? '' : empty);
 }
 function methodsPage() {
   const chapters = chapterItems().filter(c => state.chapter === 'all' || c.id === state.chapter);
-  return heading('METHODS & CONNECTIONS','把例题连成方法','从题目特征出发，知道何时用、为什么用，以及哪里容易出错。') + `<div class="methods-layout">${chapters.length ? chapters.map(c => {
+  return heading('METHODS & CONNECTIONS','章节方法','从题目特征出发，知道何时用、为什么用，以及哪里容易出错。') + `<div class="methods-layout">${chapters.length ? chapters.map(c => {
     const ex = state.library.exercises.filter(e => e.chapterId === c.id && e.included);
     const stale = [...ex.map(e=>e.id)].sort().join(',') !== [...(c.summaryBasis || [])].sort().join(',')||ex.some(e=>c.summaryBasisVersions&&c.summaryBasisVersions[e.id]!==e.contentVersion);
     return `<article class="paper method-paper"><div class="method-header"><div><div class="eyebrow">${c.demo ? 'DEMO / 内置演示' : 'CHAPTER NOTES'}</div><h2>${inlineMath(c.name)}</h2><small>${ex.length} 道收录例题</small></div><button class="button small" data-action="summarize" data-id="${c.id}" ${busyAttr()}>${c.methods ? '更新方法总结' : 'AI 归纳方法'}</button></div>${c.methods ? rich(c.methods) : '<p class="muted">先收录本章例题，再让 AI 从实际题目中归纳方法。</p>'}${stale && c.methods ? '<div class="callout">本章收录题目已改变，建议更新方法总结。</div>' : ''}<div class="method-links">${ex.map(e => `<button class="button text small" data-action="jump-exercise" data-id="${e.id}">${inlineMath(e.title)} ${icon('arrow')}</button>`).join('')}</div></article>`;
   }).join('') : '<div class="empty"><h2>还没有章节方法</h2><p>导入课件并完成 AI 整理后，就可以开始整理。</p></div>'}</div>`;
 }
+const modelPresets = [
+  ['DeepSeek', 'https://api.deepseek.com', 'deepseek-flash'],
+  ['Qwen · 通义千问', 'https://dashscope.aliyuncs.com/compatible-mode/v1', 'qwen4-max'],
+  ['Kimi', 'https://api.moonshot.cn/v1', 'kimi-k3.1-pro'],
+  ['豆包', 'https://ark.cn-beijing.volces.com/api/v3', 'doubao-seed-2-1-pro-260628'],
+  ['自定义', '', ''],
+];
+function markPreset() {
+  const current = modelPresets.findIndex(([,url,model]) =>
+    url === $('#base-url').value.trim() && model === $('#model-name').value.trim());
+  document.querySelectorAll('[data-model-preset]').forEach((button,index) =>
+    button.setAttribute('aria-pressed', String(index === (current < 0 ? modelPresets.length - 1 : current))));
+}
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-model-preset]');
+  if (!button) return;
+  const [,url,model] = modelPresets[Number(button.dataset.modelPreset)];
+  if (url !== $('#base-url').value.trim()) $('#api-key').value = '';
+  $('#base-url').value = url;
+  $('#model-name').value = model;
+  $('#reasoning-adapter').value = 'auto';
+  $('#clear-key').checked = false;
+  markPreset();
+  $(url ? '#api-key' : '#base-url').focus();
+});
+document.addEventListener('input',event=>{
+  if (event.target.id === 'base-url') $('#api-key').value = '';
+  if (['base-url','model-name'].includes(event.target.id)) markPreset();
+});
 function settingsPage() {
   const s = state.settings;
-  return heading('PREFERENCES','AI 与设置','让 AI 负责解释，让你的笔记留在本机。') + `<div class="settings-layout"><form id="settings-form" class="settings-sheet"><h2>连接你的 AI 服务</h2><p class="view-description">支持兼容 Chat Completions 的接口。建议使用能读取图片、擅长数学推理的模型。</p><div class="form-grid"><div class="field wide"><label for="base-url">服务地址（Base URL）</label><input id="base-url" type="url" required placeholder="https://你的服务地址/v1" value="${escapeHtml(s.baseUrl)}"><small>填写到 /v1 等接口前缀即可，软件会补上 /chat/completions；也支持完整接口地址。</small></div><div class="field"><label for="model-name">模型名称</label><input id="model-name" required placeholder="填写服务商提供的模型 ID" value="${escapeHtml(s.model)}"></div><div class="field"><label for="api-key">API 密钥</label><input id="api-key" type="password" autocomplete="off" placeholder="${s.hasKey ? '已有密钥，留空保持原值' : '填写密钥；本地免密服务可留空'}"><small>使用 Windows 系统加密保存，不会显示原密钥。</small></div><div class="field"><label for="token-notify-step">每累计多少 token 提醒一次</label><input id="token-notify-step" type="number" min="1" step="1" required value="${s.tokenNotifyStep || 50000}"><small>默认本轮任务每累计 5 万 token 提醒，达到 10 万、15 万等继续提醒；只通知，不暂停、不截断。</small></div><div class="field"><label class="inline-check" style="margin-top:29px"><input type="checkbox" id="vision" ${s.vision ? 'checked' : ''}>发送原页或嵌入图片</label><small>需要支持视觉输入的模型。图片有助于识别公式、矩阵和示意图。</small></div><div class="field wide"><label for="thinking-mode">AI 思考策略</label><select id="thinking-mode"><option value="economy" ${s.thinkingMode==='economy'?'selected':''}>按任务省费（推荐）</option><option value="quality" ${s.thinkingMode==='quality'?'selected':''}>数学深入</option><option value="provider" ${s.thinkingMode==='provider'?'selected':''}>跟随服务默认</option></select><small>省费：整理任务关闭深度思考，DeepSeek 解题使用低强度；推导仍完整输出。重要难题可在题目内点“深入重讲”。降低思考强度可能影响难题准确性。</small></div><details class="field wide"><summary>服务商思考参数（高级）</summary><label for="reasoning-adapter">参数兼容方式</label><select id="reasoning-adapter">${[['auto','自动识别官方地址'],['deepseek','DeepSeek 兼容格式'],['glm','智谱兼容格式'],['none','不发送思考参数']].map(([key,label])=>`<option value="${key}" ${s.reasoningAdapter===key?'selected':''}>${label}</option>`).join('')}</select><small>自动仅识别 DeepSeek、智谱官方地址。中转平台需按其文档选择兼容方式；参数不被支持时选“不发送”。智谱仅控制思考开关，不能保证低强度。</small></details></div><div class="callout green"><strong>输出长度由模型服务决定</strong><p>软件不发送 token 上限，也不在等待 3 分钟时中断。达到模型自身容量时自动缩小分析批次；你可以随时取消。</p></div><label class="inline-check" style="margin-top:20px"><input id="clear-key" type="checkbox">清除已保存的密钥</label><div class="settings-actions"><button type="submit" class="button primary" ${busyAttr()}>保存配置</button><button type="button" class="button" data-action="test-ai" ${busyAttr()}>保存并测试连接</button></div><p class="settings-status" id="settings-status" role="status"></p><hr class="settings-separator"><h3>已报告的 AI 用量</h3><p class="settings-note" id="total-token-counter">${usageText()}</p><small>仅统计服务返回的 usage；未返回用量或中断的请求不推算费用，也不能当作零消耗。</small><details class="usage-history"><summary>最近的用量提醒</summary><div id="usage-history">${usageHistory()}</div></details><hr class="settings-separator"><h3>数据与阅读</h3><p class="settings-note">课件、题目、笔记和问答记录保存在本机。导入不会自动调用 AI，整理、追问和方法总结会调用服务并可能产生费用。使用文字与图片的方式由上述设置决定。<br>AI 讲解会标注“未独立验算”；发现条件或识别有疑问时，请结合原课件核对。<br>使用菜单“视图”或 Ctrl + / Ctrl - 调整阅读大小。</p><button type="button" class="button" data-action="open-data">${icon('folder')}打开本地数据目录</button></form></div>`;
+  const selected = modelPresets.findIndex(([,url,model])=>url===s.baseUrl && model===s.model);
+  const presets = modelPresets.map(([name],i)=>
+    `<button type="button" class="button small" data-model-preset="${i}" aria-pressed="${i===(selected<0?modelPresets.length-1:selected)}">${name}</button>`).join('');
+  return heading('PREFERENCES','AI 与设置','让 AI 负责解释，让你的笔记留在本机。') + `<div class="settings-layout"><form id="settings-form" class="settings-sheet"><h2>连接你的 AI 服务</h2><p class="view-description">${window.studyBrowser?'默认离线。保存配置不会联网。每次 AI 任务经你确认后，浏览器才将密钥和所需资料直接发送给指定服务。需支持 Chat Completions 和跨域调用。':'支持兼容 Chat Completions 的接口。建议使用能读取图片、擅长数学推理的模型。'}</p><div class="model-presets" role="group" aria-label="接口预设">${presets}</div><div class="form-grid"><div class="field wide"><label for="base-url">服务地址（Base URL）</label><input id="base-url" type="url" required placeholder="https://你的服务地址/v1" value="${escapeHtml(s.baseUrl)}"><small>填写到 /v1 等接口前缀即可，软件会补上 /chat/completions；也支持完整接口地址。</small></div><div class="field"><label for="model-name">模型名称</label><input id="model-name" required placeholder="填写服务商提供的模型 ID" value="${escapeHtml(s.model)}"></div><div class="field"><label for="api-key">API 密钥</label><input id="api-key" type="password" autocomplete="off" placeholder="${s.hasKey ? '同一来源可留空，换服务需重新填写' : '填写密钥；本地免密服务可留空'}"><small>${window.studyBrowser?'在本浏览器加密保存，完整备份不包含密钥。':'使用系统加密保存，不会显示原密钥。'}</small></div><div class="field"><label for="token-notify-step">每累计多少 token 提醒一次</label><input id="token-notify-step" type="number" min="1" step="1" required value="${s.tokenNotifyStep || 50000}"><small>默认本轮任务每累计 5 万 token 提醒，达到 10 万、15 万等继续提醒；只通知，不暂停、不截断。</small></div><div class="field"><label class="inline-check" style="margin-top:29px"><input type="checkbox" id="vision" ${s.vision ? 'checked' : ''}>发送原页或嵌入图片</label><small>需要支持视觉输入的模型。图片有助于识别公式、矩阵和示意图。</small></div><div class="field wide"><label for="thinking-mode">AI 思考策略</label><select id="thinking-mode"><option value="economy" ${s.thinkingMode==='economy'?'selected':''}>按任务省费（推荐）</option><option value="quality" ${s.thinkingMode==='quality'?'selected':''}>数学深入</option><option value="provider" ${s.thinkingMode==='provider'?'selected':''}>跟随服务默认</option></select><small>省费：整理任务关闭深度思考，DeepSeek 解题使用低强度；推导仍完整输出。重要难题可在题目内点“深入重讲”。降低思考强度可能影响难题准确性。</small></div><details class="field wide"><summary>服务商思考参数（高级）</summary><label for="reasoning-adapter">参数兼容方式</label><select id="reasoning-adapter">${[['auto','自动识别官方地址'],['deepseek','DeepSeek 兼容格式'],['glm','智谱兼容格式'],['none','不发送思考参数']].map(([key,label])=>`<option value="${key}" ${s.reasoningAdapter===key?'selected':''}>${label}</option>`).join('')}</select><small>自动仅识别 DeepSeek、智谱官方地址。中转平台需按其文档选择兼容方式；参数不被支持时选“不发送”。智谱仅控制思考开关，不能保证低强度。</small></details></div><div class="callout green"><strong>输出长度由模型服务决定</strong><p>软件不发送 token 上限，也不在等待 3 分钟时中断。达到模型自身容量时自动缩小分析批次；你可以随时取消。</p></div><label class="inline-check" style="margin-top:20px"><input id="clear-key" type="checkbox">清除已保存的密钥</label><div class="settings-actions"><button type="submit" class="button primary" ${busyAttr()}>保存配置</button><button type="button" class="button" data-action="test-ai" ${busyAttr()}>保存并测试连接</button></div><p class="settings-status" id="settings-status" role="status"></p><hr class="settings-separator"><h3>已报告的 AI 用量</h3><p class="settings-note" id="total-token-counter">${usageText()}</p><small>仅统计服务返回的 usage；未返回用量或中断的请求不推算费用，也不能当作零消耗。</small><details class="usage-history"><summary>最近的用量提醒</summary><div id="usage-history">${usageHistory()}</div></details><hr class="settings-separator"><h3>数据与阅读</h3><p class="settings-note">课件、题目、笔记和问答记录保存在本机。导入不会自动调用 AI，整理、追问和方法总结会调用服务并可能产生费用。使用文字与图片的方式由上述设置决定。<br>AI 讲解会标注“未独立验算”；发现条件或识别有疑问时，请结合原课件核对。<br>使用菜单“视图”或 Ctrl + / Ctrl - 调整阅读大小。</p>${window.studyBrowser?'':`<button type="button" class="button" data-action="open-data">${icon('folder')}打开本地数据目录</button>`}</form></div>`;
 }
 function usageText() {
   const u = state.usage;
@@ -164,11 +272,12 @@ async function loadSource(mid, page, target = '#source-view') {
   if (!mid || !$(target)) return;
   const material = state.library.materials.find(m => m.id === mid);
   page ||= e?.sourcePages[0] || 1;
-  state.sourcePage = page;
-  $(target).innerHTML = '正在读取来源页…';
+  state.sourcePage = page;window.StudyDesk?.remember('material',mid,page);
+  const holder=$(target);holder.innerHTML = '正在读取来源页…';
   const result = await api.asset(mid, page);
-  if (!$(target) || state.sourcePage !== page) return;
+  if ($(target)!==holder || state.sourcePage !== page) return;
   $(target).innerHTML = `<div class="source-nav"><span style="font-size:12px">${escapeHtml(material.name)}</span><div><button class="button small" data-action="source-prev" data-mid="${mid}" data-target="${target}" ${page <= 1 ? 'disabled' : ''}>上一页</button> <span style="font-size:12px">${page} / ${material.slides.length}</span> <button class="button small" data-action="source-next" data-mid="${mid}" data-target="${target}" ${page >= material.slides.length ? 'disabled' : ''}>下一页</button></div></div><p class="source-caption">${result.slide.preview ? material.type==='pdf'?'PDF 完整原页预览，点击图片可放大；文字层仅作辅助。':'PowerPoint／WPS 生成的原页预览，点击图片可放大。' : '当前只有提取文字或局部嵌入图片，不能替代完整原页。'}</p><div class="source-images">${result.images.map((url,i) => `<img src="${url}" alt="第 ${page} 页${result.slide.preview ? '完整预览' : `嵌入图片 ${i+1}`}" data-action="zoom-image" tabindex="0" role="button">`).join('')}</div><details class="source-extracted"><summary>查看提取文字和老师备注</summary><div>${escapeHtml(result.slide.text || '未提取到可读文字。')}\n\n${escapeHtml(result.slide.notes ? '老师备注：\n' + result.slide.notes : '')}</div></details>`;
+  if(target==='#dialog-source'||material.type==='pdf')window.PageMarks?.attach(holder,material,result.slide);
 }
 async function saveNote(eid) {
   const record = pendingNotes.get(eid); if (!record) return;
@@ -184,7 +293,7 @@ window.flushPendingNotes = flushNotes;
 async function refreshLibrary() { state.library = await api.library(); }
 async function runTask(fn) {
   if (state.busy) { toast('已有任务正在处理，请等待或取消。'); return; }
-  await flushNotes(); state.busy = true; render();
+  await window.flushPendingNotes(); state.busy = true; render();
   try { await fn(); }
   finally { state.busy = false; state.job = null; await refreshLibrary(); render(); }
 }
@@ -204,15 +313,15 @@ document.addEventListener('click', async event => {
   const button = event.target.closest('[data-action]'); if (!button || button.disabled) return;
   const action = button.dataset.action;
   try {
-    if (['nav','chapter','select','tab','filter','jump-exercise','reset-filter'].includes(action)) await window.flushPendingNotes();
+    if (['nav','chapter','select','tab','filter','jump-exercise','reset-filter','import'].includes(action)) await window.flushPendingNotes();
     if (action === 'nav') { state.page = button.dataset.page; if (state.page === 'review') state.filter = 'review'; else if (state.filter === 'review') state.filter = 'all'; render(); }
     if (action === 'chapter') { state.chapter = button.dataset.id; if(!['library','review','knowledge','methods','groups'].includes(state.page)){state.page='library';state.filter='all';} state.query = ''; render(); }
-    if (action === 'select') { state.exercise = button.dataset.id; state.tab = 'problem'; render(); }
+    if (action === 'select') { window.StudyDesk?.remember('exercise',button.dataset.id); state.exercise = button.dataset.id; state.tab = 'problem'; render(); }
     if (action === 'tab') { window.features?.observeTab(selectedExercise(),button.dataset.tab);const from=state.tab,to=button.dataset.tab,order=[...document.querySelectorAll('#exercise-paper .tabs [data-tab]')].map(n=>n.dataset.tab);const commit=()=>{state.tab=to;$('#exercise-paper').innerHTML=exercisePaper(selectedExercise())};if(window.PageMotion)PageMotion.swapPanel({from,to,order},commit,()=>$('#paper-body'));else commit();if(state.tab==='source')await loadSource();else $(`#tab-${state.tab}`)?.focus({preventScroll:true}); }
     if (action === 'filter') { state.filter = button.dataset.filter; state.page = state.page === 'review' ? 'library' : state.page; render(); }
     if (action === 'reset-filter') { state.filter='all'; state.difficultyMin=1; state.difficultyMax=10; state.chapter='all'; state.query=''; render(); }
     if (action === 'toggle-included') { const e=selectedExercise(); await api['patch-exercise'](e.id,{included:!e.included}); await refreshLibrary(); render(); }
-    if (action === 'import') await runTask(async () => { const result=await api.import(state.course); state.library=result.library; state.page='materials'; if (result.imported) toast(`已导入 ${result.imported} 份课件。下一步点击“识别整题与笔记”。`); if(result.failures?.length) toast(result.failures.join('\n'),true); });
+    if (action === 'import') await runTask(async () => { const result=await api.import(state.course); state.library=result.library; if (result.imported) { state.page='materials'; toast(`已导入 ${result.imported} 份课件，点击文件名查看原页。`); } if(result.failures?.length) toast(result.failures.join('\n'),true); });
     if (action === 'analyze' && ensureAI()) await runTask(async () => { const result=await api.analyze(button.dataset.id); state.library=result.library; state.queueReport=null; toast(result.message || `处理完成，新增 ${result.added} 道题。可在“我的例题集”查看。`); });
     if (action === 'analyze-all' && ensureAI()) await runTask(async () => { const courseId = state.course; const result = await api['analyze-all'](courseId); state.library = result.library; state.queueReport = { ...result, courseId }; toast(`批量${result.canceled ? '已取消' : '结束'}：完成 ${result.results.length} 份，失败 ${result.failures.length} 份。`); });
     if (action === 'dismiss-usage') { state.usageNotice = null; renderUsage(); }
@@ -223,7 +332,7 @@ document.addEventListener('click', async event => {
     if (action === 'cancel') { await api.cancel(); toast('已请求取消；当前原页预览完成后会停止，AI 请求会中止。'); }
     if (action === 'test-ai') { await saveSettings(); await runTask(async()=>{ const reply=await api['settings-test'](); toast('连接成功：'+reply); }); }
     if (action === 'open-data') await api['open-data']();
-    if (action === 'material-source') { $('#source-dialog-content').innerHTML='<h2 id="dialog-title">原课件</h2><div id="dialog-source" style="margin-top:18px"></div>'; $('#source-dialog').showModal(); await loadSource(button.dataset.id,1,'#dialog-source'); }
+    if (action === 'material-source') { $('#source-dialog-content').innerHTML='<h2 id="dialog-title">原课件</h2><div id="dialog-source" style="margin-top:18px"></div>'+(window.StudyDesk?.linked(button.dataset.id)||''); $('#source-dialog').showModal(); await loadSource(button.dataset.id,Number(button.dataset.page)||1,'#dialog-source'); }
     if (action === 'source-prev' || action === 'source-next') await loadSource(button.dataset.mid,state.sourcePage+(action === 'source-prev' ? -1:1),button.dataset.target);
     if (action === 'zoom-image') { const img=button; $('#source-dialog-content').innerHTML=`<h2 id="dialog-title">原页放大</h2><img src="${img.src}" alt="${escapeHtml(img.alt)}">`; if(!$('#source-dialog').open) $('#source-dialog').showModal(); }
   } catch(e) { toast(e.message,true); }
@@ -243,7 +352,7 @@ document.addEventListener('change', async event => {
     if (event.target.id === 'chapter-move') { await api['patch-exercise'](state.exercise,{chapterId:event.target.value}); await refreshLibrary(); render(); }
   } catch(e) { toast(e.message,true); }
 });
-document.addEventListener('submit', async event => { if(event.target.id !== 'settings-form') return; event.preventDefault(); try{await saveSettings(); $('#settings-status').textContent=state.settings.hasKey?'配置已保存，密钥已由系统加密。':'配置已保存，当前未保存密钥。'; toast('AI 配置已保存。');}catch(e){toast(e.message,true);} });
+document.addEventListener('submit', async event => { if(event.target.id !== 'settings-form') return; event.preventDefault(); try{await saveSettings();render(); $('#settings-status').textContent=state.settings.hasKey?'配置已保存，密钥已在本机加密。':'配置已保存，当前未保存密钥。'; toast('AI 配置已保存。');}catch(e){toast(e.message,true);} });
 document.addEventListener('keydown', event => {
   if (event.target.matches('img[data-action="zoom-image"]') && ['Enter',' '].includes(event.key)) { event.preventDefault(); event.target.click(); }
   if (event.target.getAttribute('role') === 'tab' && ['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) { event.preventDefault(); const tabs=[...document.querySelectorAll('[role="tab"]')]; const i=tabs.indexOf(event.target); tabs[event.key==='Home'?0:event.key==='End'?tabs.length-1:(i+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length].click(); }
@@ -252,4 +361,4 @@ $('#close-source').addEventListener('click',()=>$('#source-dialog').close());
 $('#source-dialog').addEventListener('close',()=>$('#source-dialog-content').replaceChildren());
 api.onProgress(value=>{ if (value.message === '正在开始任务…') state.taskUsage=null; state.job=value.done?null:value; renderJob(); });
 api.onUsage(value=>{ state.usage=value.usage; state.taskUsage=value.task; if(value.notice) state.usageNotice=value.notice; renderUsage(); renderJob(); });
-api.bootstrap().then(async result=>{ state.library=result.library;state.course=state.library.courses[0]?.id||'calculus'; state.settings=result.settings; state.usage=result.usage || {}; state.version=result.version; state.guide=result.guide;await window.Assistant?.initialize(); render(); window.NotebookGuide?.initialize(result.guide); }).catch(e=>{ $('#app').textContent='启动失败：'+e.message; });
+api.bootstrap().then(async result=>{ state.library=result.library;state.course=state.library.courses[0]?.id||'calculus'; state.settings=result.settings; state.usage=result.usage || {}; state.version=result.version; state.guide=result.guide;await window.Assistant?.initialize(); window.Terminal?.init(); render(); window.NotebookGuide?.initialize(window.Terminal ? {...result.guide,seen:true} : result.guide); }).catch(e=>{ $('#app').textContent='启动失败：'+e.message; });

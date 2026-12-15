@@ -19,3 +19,5 @@ textarea:hover,select:hover{border-color:#b8a6d6}textarea:focus,select:focus{bor
 .floating-tooltip{position:fixed;pointer-events:none;max-width:min(265px,calc(100vw - 20px));background:#fff;color:#554767;border:1px solid #ded2ec;border-radius:9px;padding:9px 12px;font-size:11px;line-height:1.8;box-shadow:0 6px 24px #30204820;z-index:2}
 @keyframes floating-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+.course-link,.clip-line{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;font-size:12px}.course-link select{min-width:0;max-width:48%;border:1px solid #dcdce1;border-radius:5px;background:white;padding:5px;color:#302f38}.course-link label{margin:0;display:flex;align-items:center;gap:4px}.clip-line button{background:none;padding:4px;color:#554791;cursor:pointer;border:0}.clip-line button:hover{text-decoration:underline}.panel{border-radius:12px}.panel .header{background:#f5f5f6;color:#25252b}.panel .button{border-radius:6px}

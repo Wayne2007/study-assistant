@@ -5,7 +5,7 @@
   async function dismiss(settings=false){
     if(dismissing)return;dismissing=true;
     try{
-      if(settings)await flushNotes();
+      if(settings)await window.flushPendingNotes();
       if(!guide.seen){await api['guide-seen']();guide.seen=true;}
       dialog.close();
       if(settings){state.page='settings';render();document.getElementById('base-url')?.focus();}

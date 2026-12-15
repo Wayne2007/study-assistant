@@ -1,19 +1,32 @@
 {
   "name": "study-assistant",
   "productName": "学习助手",
-  "version": "0.2.1",
+  "version": "0.4.0",
   "private": true,
   "description": "按需整理课件、笔记和例题，提供规划与浏览器视频答疑的本地学习助手",
   "main": "src/main.cjs",
   "scripts": {
-    "start": "electron .",
+    "start": "electron . --web",
+    "web": "electron . --web",
+    "desktop": "electron .",
+    "test:web": "node scripts/web-smoke.cjs",
     "test": "node --test --test-isolation=none tests/*.test.cjs",
     "test:assistant-ui": "node scripts/assistant-smoke.cjs",
     "test:navigation": "node scripts/navigation-smoke.cjs",
     "test:interaction": "node scripts/interaction-smoke.cjs",
     "test:speech": "node scripts/speech-smoke.cjs",
     "test:extension": "node scripts/extension-smoke.cjs",
-    "package": "node scripts/package-assistant.cjs"
+    "package": "node scripts/package-assistant.cjs",
+    "package:web": "node scripts/package-assistant.cjs --web",
+    "build:site": "node scripts/build-site.cjs",
+    "serve:site": "node scripts/serve-static.cjs",
+    "test:learning": "npm run build:site && node scripts/learning-smoke.cjs",
+    "test:drop": "npm run build:site && node scripts/drop-import-smoke.cjs",
+    "test:course": "npm run build:site && node scripts/course-smoke.cjs && node scripts/jacket-smoke.cjs",
+    "test:site": "npm run build:site && node scripts/site-smoke.cjs",
+    "preview": "npm run build:site && electron scripts/preview.cjs",
+    "package:preview": "npm run build:site && node scripts/package-preview.cjs",
+    "test:preview": "node scripts/preview-smoke.cjs"
   },
   "dependencies": {
     "@xmldom/xmldom": "^0.9.10",
@@ -22,6 +35,18 @@
     "nerdamer": "2.0.0",
     "pdfjs-dist": "6.4.299"
   },
-  "devDependencies": {"@electron/asar":"4.3.1","electron":"44.9.1","playwright":"1.64.1"},
-  "engines": {"node": ">=22"}
+  "devDependencies": {
+    "@electron/asar": "4.3.1",
+    "@noble/hashes": "^2.5.0",
+    "buffer": "^6.0.3",
+    "electron": "44.9.1",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "path-browserify": "^1.0.1",
+    "playwright": "1.64.1",
+    "sherpa-onnx-node": "2.0.4"
+  },
+  "engines": {
+    "node": ">=22"
+  }
 }

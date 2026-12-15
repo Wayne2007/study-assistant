@@ -44,7 +44,7 @@
     const subjectsEdited = !!raw.subjectsEdited;
     return {name: str(raw.name, 60), schoolMode: valid(raw.schoolMode, ['none', 'tier', 'name'], 'none'),
       schoolName: str(raw.schoolName, 120), schoolTier: str(raw.schoolTier, 80), major: str(raw.major, 120), grade,
-      level: valid(raw.level, ['low', 'mid', 'high'], 'mid'), routes: routes.length ? [...new Set(routes)] : ['baoyan'],
+      level: valid(raw.level, ['low', 'mid', 'high'], 'mid'), routes: [...new Set(routes)],
       hours: clamp(raw.hours ?? 20, 4, 60, 20), gpa: str(raw.gpa, 80), rank: str(raw.rank, 80),
       cet4: valid(raw.cet4, D.cet.map(x => x.key), 'none'), cet6: valid(raw.cet6, D.cet.map(x => x.key), 'none'),
       lab: valid(raw.lab, ['no', 'trying', 'yes', 'paper'], 'no'), contests: strings(raw.contests), note: str(raw.note, 12000),
@@ -73,7 +73,7 @@
     if (stage.vacation && !subjects.some(s => s.cat === 'contest'))
       subjects.push(course({id: 'extra-vac', name: '暑期专项：项目 / 科研 / 语言', cat: 'contest', credit: 0}));
     const items = subjects.map(s => {
-      const route = Math.max(...p.routes.map(r => D.weights[r]?.[s.cat] ?? .3));
+      const route = Math.max(p.routes.length?0:.3,...p.routes.map(r => D.weights[r]?.[s.cat] ?? .3));
       const term = stage.vacation ? (D.vacationFactors[s.cat] ?? .4) : (D.termFactors[s.cat]?.[p.grade] ?? .75);
       const credit = stage.vacation ? .2 : s.credit / 6;
       const gap = (academicGap && ['math', 'physics', 'cs', 'major'].includes(s.cat) ? .3 : 0) + (englishGap && s.cat === 'english' ? .35 : 0);

@@ -35,7 +35,7 @@ async function preparePresentation(file,dir,{signal,convert=convertLegacyPpt,scr
   fs.copyFileSync(file,path.join(dir,originalFile||sourceFile));
   if(legacy)await convert(path.join(dir,originalFile),path.join(dir,sourceFile),dir,{script,signal});
   if(signal?.aborted)canceled();
-  const extracted=extractPpt(path.join(dir,sourceFile),dir);
+  const extracted=await require('./files.cjs').run('ppt',{file:path.join(dir,sourceFile),dir});
   if(legacy)for(const s of extracted.slides)if(fs.existsSync(path.join(dir,`slide-${s.page}.png`)))s.preview=`slide-${s.page}.png`;
   return {...extracted,hash:info.hash,sourceFile,...(legacy?{originalFile,convertedFrom:'ppt'}:{})};
 }

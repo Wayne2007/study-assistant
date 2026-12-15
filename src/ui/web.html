@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>学习助手</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="../../node_modules/katex/dist/katex.min.css">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="usage.css">
+  <link rel="stylesheet" href="features.css">
+  <link rel="stylesheet" href="window-chrome.css">
+  <link rel="stylesheet" href="user-guide.css">
+  <link rel="stylesheet" href="solution-layout.css">
+  <link rel="stylesheet" href="assistant.css">
+  <link rel="stylesheet" href="interaction.css">
+  <link rel="stylesheet" href="course-picker.css">
+  <script src="vendor/gsap-3.15.0.min.js" defer></script>
+  <link rel="stylesheet" href="desk.css">
+  <link rel="stylesheet" href="paper.css">
+  <link rel="stylesheet" href="terminal.css">
+  <link rel="stylesheet" href="detail.css">
+  <link rel="stylesheet" href="opening.css">
+  <script src="vendor/rhine-opening.js" defer></script>
+  <script src="opening.js" defer></script>
+  <script src="drop-upload.js" defer></script>
+  <script src="web-client.js" defer></script>
+  <script src="vendor/rhine-archive.js" defer></script>
+  <script src="course-print.js" defer></script>
+  <script src="book.js" defer></script>
+  <script src="shelf.js" defer></script>
+  <script src="terminal.js" defer></script>
+  <script src="interaction.js" defer></script>
+  <script src="../../node_modules/katex/dist/katex.min.js" defer></script>
+  <script src="math-text.js" defer></script>
+  <script src="study-format.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="reader.js" defer></script>
+  <script src="features.js" defer></script>
+  <script src="manage.js" defer></script>
+
+  <script src="user-guide.js" defer></script>
+  <script src="../planner/catalog.js" defer></script>
+  <script src="../planner/core.js" defer></script>
+  <script src="desk.js" defer></script>
+  <script src="notebook.js" defer></script>
+  <script src="assistant-pages.js" defer></script>
+  <script src="page-marks.js" defer></script>
+  <link rel="stylesheet" href="learning.css">
+  <link rel="stylesheet" href="drop-import.css">
+  <link rel="stylesheet" href="material-list.css">
+  <script src="mindmap.js" defer></script>
+  <script src="bilibili.js" defer></script>
+  <script src="video-import.js" defer></script>
+  <script src="course.js" defer></script>
+  <script src="assistant.js" defer></script>
+  <script src="drop-import.js" defer></script>
+</head>
+<body>
+  <dialog id="opening" lang="en" aria-label="Study Assistant opening">
+    <div id="boot-background" class="boot-background"><svg viewBox="0 0 1920 1080" preserveAspectRatio="none"><g fill="none" stroke="#fff" stroke-width="3"><path d="M-210 705C-45 705 182 704 247 567C337 377 99 306 4 435S27 680 169 631C309 584 227 314 279 111S568-113 568-113"/><path d="M1560-80C1374 114 1671 168 1601 323S1371 367 1431 480S1692 666 1559 787S1329 886 1498 1130"/><circle cx="1450" cy="648" r="346"/><circle cx="1450" cy="648" r="348"/></g></svg></div>
+    <div class="intro-stage" aria-hidden="true">
+      <div class="access-text"></div>
+      <div class="boot-logo">
+        <svg viewBox="0 0 310 184" fill="none" stroke="currentColor" stroke-width="23">
+          <path pathLength="1" d="M74 39L144 15M74 79L144 55M74 119L144 95"/>
+          <path pathLength="1" d="M170 39L228 19V102L170 122Z"/>
+          <path pathLength="1" d="M169 109L228 37"/>
+        </svg>
+        <span></span>
+      </div>
+      <div class="auth-status"><i></i><span></span></div>
+          <div class="scan"><svg viewBox="0 0 1920 1080" aria-hidden="true"><g fill="none" stroke="#080a08" stroke-width="2" stroke-linecap="round"><path/><path stroke="#fff"/><path/><path/><path/><path/><circle class="orbit-dot" r="8" fill="#ed821b" stroke="none"/><circle class="orbit-dot" r="8" fill="#ed821b" stroke="none"/><circle class="scan-core" cx="960" cy="540" r="5" fill="#080a08" stroke="none"/></g></svg><span>ARCHIVE ACCESS GRANTED</span></div>
+      <div class="welcome">
+        <div class="welcome-panel"></div>
+        <div class="welcome-heading">WELCOME TO</div>
+        <div class="welcome-company"><strong>STUDY ASSISTANT</strong><strong class="welcome-highlight">STUDY ASSISTANT</strong></div>
+        <div class="welcome-database">COURSE ARCHIVE</div>
+        <img src="/mark.svg" alt="">
+      </div>
+    </div>
+    <div class="intro-brand" aria-hidden="true"><b>STUDY ASSISTANT</b><span>ACADEMIC ARCHIVE</span><span>LOCAL EDITION</span></div>
+    <div class="intro-powered" aria-hidden="true">STUDY ASSISTANT &nbsp; OS</div>
+    <div class="intro-array" aria-hidden="true"><span></span><i></i></div>
+    <button type="button" id="skip-opening" autofocus>ENTER SYSTEM &nbsp; ↗</button>
+  </dialog>
+  <a class="skip-link" href="#main">跳到学习内容</a>
+  <div id="app"><div class="boot">正在连接本机学习资料库…</div></div>
+  <div id="connection" role="alert" hidden>本机连接已断开，请重新启动学习助手。未保存的内容请先复制。</div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <dialog id="guide-dialog" aria-labelledby="guide-title" aria-describedby="guide-intro">
+    <header class="guide-heading"><div><div class="eyebrow">YOUR LEARNING SPACE</div><h2 id="guide-title">欢迎使用学习助手</h2><p id="guide-intro">整理资料、理解问题，或在迷茫时理清方向。选择现在需要的帮助。</p></div><button class="button small" data-action="guide-close" aria-label="关闭使用指南">关闭</button></header>
+    <div id="guide-copy" class="guide-copy" tabindex="0" aria-label="使用指南正文"></div>
+    <footer class="guide-footer"><small>以后可从底部“使用指南”重新查看。</small><div class="guide-footer-actions"><button class="button" data-action="guide-settings">去配置 AI</button><button class="button primary" data-action="guide-start">开始使用</button></div></footer>
+  </dialog>
+  <dialog id="source-dialog" aria-labelledby="dialog-title"><div id="source-dialog-content"></div><button id="close-source" class="button">关闭原课件</button></dialog>
+  <dialog id="feature-dialog" aria-labelledby="feature-title"><div id="feature-dialog-body"></div></dialog>
+  <dialog id="manage-dialog" aria-labelledby="manage-title"><div class="manage-body"></div><div class="manage-actions"><button class="button" data-action="manage-cancel">取消</button><button class="button primary" data-action="manage-apply">确认</button></div></dialog>
+</body>
+</html>

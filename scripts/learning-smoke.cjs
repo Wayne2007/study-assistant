@@ -1,0 +1,91 @@
+'use strict';
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const dir=path.resolve('.test-artifacts','learning-'+Date.now());
+fs.mkdirSync(dir,{recursive:true});
+const {createServer}=require('./serve-static.cjs');
+(async()=>{
+ const site=createServer();
+ await new Promise(resolve=>site.listen(0,'127.0.0.1',resolve));
+ const browser=await chromium.launch({channel:'msedge',headless:true});
+ const page=await browser.newPage({reducedMotion:'reduce',viewport:{width:1440,height:940},serviceWorkers:'block'});
+ const invoke=(name,...args)=>page.evaluate(([name,args])=>window.notebook[name](...args),[name,args]);
+ const errors=[];
+ page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
+ page.on('dialog',d=>d.accept());
+ page.setDefaultTimeout(10000);
+ let calls=0;
+ try {
+  await page.route('https://model.invalid/**',async route=>{
+    const body=route.request().postDataJSON();
+    const prompt=body.messages.map(m=>m.content).join('\n');
+    assert.match(prompt,/【教师备注】先看抵消阶数/);
+    assert.match(prompt,/夹逼定理/);
+    assert.match(prompt,/概括所选资料/);
+    calls++;
+    const content=process.env.STUDY_TEST_DSH==='1' ? await require('./dsh-fixture.cjs')(prompt) :
+      '极限问题 [1]，补充资料涉及夹逼定理 [3]。';
+    console.log('Summary:',content.slice(0,280));
+    await route.fulfill({json:{choices:[{message:{content}}]},headers:{'Access-Control-Allow-Origin':'*'}});
+  });
+  await page.goto('http://127.0.0.1:'+site.address().port+'/');
+  await page.waitForSelector('.gear');
+  await page.evaluate(()=>document.querySelector('#skip-opening')?.click());
+  const ppt=require('../tests/helpers.cjs').fixture(path.join(dir,'极限.pptx'));
+  for(const [key,file] of [['import',ppt],['document-import',{name:'补充.txt',mimeType:'text/plain',buffer:Buffer.from('夹逼定理：当上下界的极限相同，中间的函数有相同极限。')}]]) {
+    const chooser=page.waitForEvent('filechooser');
+    const task=invoke(key,'calculus');
+    await (await chooser).setFiles(file);
+    const result=await task;
+    assert.equal(result.imported||result,1,JSON.stringify(result));
+  }
+  await invoke('settings-save',{baseUrl:'https://model.invalid/v1',model:'deepseek-flash',apiKey:'fixture'});
+  await page.reload();
+  await page.waitForSelector('.gear');
+  await page.evaluate(()=>document.querySelector('#skip-opening')?.click());
+  await page.click('.mast [data-page="materials"]');
+  await page.click('[data-room="summarize"][data-key^="document:"]');
+  assert.equal(await page.locator('[data-source]:checked').count(),1);
+  assert.match(await page.locator('[data-source]:checked').getAttribute('data-source'),/^document:/);
+  await page.waitForSelector('[data-mode="summary"][aria-pressed="true"]');
+  await page.click('[data-room="all"]');
+  assert.equal(await page.locator('[data-source]:checked').count(),2);
+  await page.click('[data-mode="map"]');
+  await page.click('[data-room="generate"]');
+  const svg=page.locator('.map-canvas svg');
+  await svg.waitFor();
+  assert.match(await svg.textContent(),/夹逼/);
+  assert.match(await svg.textContent(),/极限/);
+  assert.equal(calls,0);
+  await page.waitForSelector('.book-back .book-enlarge');
+  await page.screenshot({path:path.join(dir,'map.png')});
+  await page.click('.book-enlarge');
+  assert.match(await page.textContent('#desk-modal svg'),/夹逼/);
+  await page.keyboard.press('Escape');
+  const download=page.waitForEvent('download');
+  await page.click('[data-room="svg"]');
+  const file=await download;
+  const xml=fs.readFileSync(await file.path(),'utf8');
+  assert.match(xml,/xmlns="http:\/\/www.w3.org\/2000\/svg"/);
+  assert.doesNotMatch(xml,/<script/);
+  assert.equal(await page.evaluate(x=>new DOMParser().parseFromString(x,'image/svg+xml').querySelectorAll('parsererror').length,xml),0);
+  await page.click('[data-room="expand"]');
+  await page.waitForSelector('#desk-modal svg');
+  await page.keyboard.press('Escape');
+  console.log('Offline map, enlarge, SVG OK',dir);
+  await page.click('[data-mode="summary"]');
+  await page.click('[data-room="generate"]');
+  await page.waitForSelector('.room-answer .references',{timeout:process.env.STUDY_TEST_DSH?180000:12000});
+  assert.equal(calls,1);
+  await page.click('[data-room="save"]');
+  await page.waitForSelector('#note-title');
+  const notes=(await invoke('library')).assistant.notes;
+  assert.match(notes[0].title,/资料总结/);
+  assert.match((await invoke('read-source','note',notes[0].id)).content,/夹逼/);
+  assert.deepEqual(errors,[]);
+  console.log('Summary saved OK');
+ } catch(e) {
+   console.error((await page.locator('body').innerText()).slice(-430));
+   await page.screenshot({path:path.join(dir,'failure.png')});throw e;
+ } finally {await browser.close();site.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
